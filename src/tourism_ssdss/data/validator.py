@@ -10,6 +10,7 @@ import pandas as pd
 import numpy as np
 
 from tourism_ssdss.data.schema import load_feature_schema, get_gn_master_schema
+from tourism_ssdss.data.spatial_bounds import load_operational_bbox, is_within_operational_bbox
 
 @dataclass
 class QualityIssue:
@@ -67,16 +68,21 @@ def check_ranges(df: pd.DataFrame, config: Dict[str, Any]) -> List[QualityIssue]
                 for _, row in invalid.iterrows():
                     issues.append(QualityIssue("Range", "CRITICAL", row["gn_id"], col, "Must be >= 0", 1))
                     
-    lat_range = config.get("valid_latitude_range", [5.8667, 9.9000])
-    lon_range = config.get("valid_longitude_range", [79.6333, 81.9333])
+    # lat / lon range using authoritative operational bbox
+    bbox = load_operational_bbox()
     
-    invalid_lat = df[(df["gn_point_on_surface_lat"] < lat_range[0]) | (df["gn_point_on_surface_lat"] > lat_range[1])]
-    for _, row in invalid_lat.iterrows():
-        issues.append(QualityIssue("Range", "CRITICAL", row["gn_id"], "gn_point_on_surface_lat", "Outside valid range", 1))
-        
-    invalid_lon = df[(df["gn_point_on_surface_lon"] < lon_range[0]) | (df["gn_point_on_surface_lon"] > lon_range[1])]
-    for _, row in invalid_lon.iterrows():
-        issues.append(QualityIssue("Range", "CRITICAL", row["gn_id"], "gn_point_on_surface_lon", "Outside valid range", 1))
+    invalid_lat_lon = df[
+        df["gn_point_on_surface_lat"].notna() & df["gn_point_on_surface_lon"].notna() &
+        ~df.apply(lambda row: is_within_operational_bbox(row["gn_point_on_surface_lat"], row["gn_point_on_surface_lon"], bbox), axis=1)
+    ]
+    
+    for _, row in invalid_lat_lon.iterrows():
+        lat = row["gn_point_on_surface_lat"]
+        lon = row["gn_point_on_surface_lon"]
+        # Generate a structured data-quality issue preserving original coordinates
+        msg = f"Coordinate ({lat}, {lon}) outside operational bbox [{bbox.min_lat}, {bbox.min_lon}] to [{bbox.max_lat}, {bbox.max_lon}]"
+        # We flag the row generically under the lat/lon columns
+        issues.append(QualityIssue("Range", "CRITICAL", row["gn_id"], "gn_point_on_surface_lat/lon", msg, 1))
         
     today = pd.Timestamp(datetime.now().date())
     invalid_date = df[df["data_collection_date"] > today]

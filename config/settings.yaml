@@ -1,0 +1,12 @@
+version: "1.0.0"
+configuration_role: "local_versioned_mirror"
+authoritative_upstream_source: "Data Pipeline config/settings.yaml"
+synchronization_policy: >
+  The DSS-local configuration must match the versioned operational-bounds
+  configuration used by the data pipeline that generated the input dataset.
+drift_check_required_before_assessment_run: true
+sri_lanka_operational_bbox:
+  min_lat: 5.91
+  max_lat: 9.83
+  min_lon: 79.52
+  max_lon: 81.88

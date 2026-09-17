@@ -30,6 +30,4 @@ destination_types:
   - Emerging
   - Urban
 
-valid_latitude_range: [5.8667, 9.9000] # Base: 5.9167 to 9.85, with ±0.05 margin
-valid_longitude_range: [79.6333, 81.9333] # Base: 79.6833 to 81.8833, with ±0.05 margin
 density_consistency_tolerance: 0.01

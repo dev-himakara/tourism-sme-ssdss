@@ -45,6 +45,10 @@ class SnapshotRepository:
         quality_report: QualityReport,
         source_file_path: str | Path,
         schema_config_path: str | Path,
+        pipeline_config_path: str | Path | None = None,
+        pipeline_config_alignment_status: str = "not_checked",
+        pipeline_repository_commit: str | None = None,
+        dss_repository_commit: str | None = None,
     ) -> str:
         snapshot_id = generate_snapshot_id(quality_report.pipeline_run_id)
         target_dir = self.snapshots_root / snapshot_id
@@ -75,6 +79,11 @@ class SnapshotRepository:
         except Exception:
             username = "unknown"
             
+        dss_config_path = "config/settings.yaml"
+        dss_config_p = Path(dss_config_path)
+        
+        pipe_conf_p = Path(pipeline_config_path) if pipeline_config_path else None
+            
         manifest = {
             "snapshot_id": snapshot_id,
             "pipeline_run_id": quality_report.pipeline_run_id,
@@ -85,6 +94,26 @@ class SnapshotRepository:
             "column_count": len(df.columns),
             "schema_config_path": str(schema_path),
             "schema_config_checksum_sha256": _file_sha256(schema_path) if schema_path.exists() else "unknown",
+            
+            # Configuration Provenance Fields
+            "dss_config_path": dss_config_path,
+            "dss_config_file_hash": _file_sha256(dss_config_p) if dss_config_p.exists() else None,
+            "pipeline_config_path": str(pipe_conf_p) if pipe_conf_p else None,
+            "pipeline_config_file_hash": _file_sha256(pipe_conf_p) if pipe_conf_p and pipe_conf_p.exists() else None,
+            "pipeline_config_alignment_status": pipeline_config_alignment_status,
+            
+            # DSS Data-Layer spatial bounds provenance
+            "spatial_bounds_source": "config/settings.yaml:sri_lanka_operational_bbox",
+            "spatial_bounds_version": "1.0.0",
+            "coordinate_reference_system": "EPSG:4326",
+            "spatial_validation_boundary_type": "operational_query_and_validation_bbox",
+            "spatial_validation_result": quality_report.overall_status,
+            "coordinate_validation_timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "dataset_extraction_timestamp": None, # Nullable field
+            
+            "pipeline_repository_commit": pipeline_repository_commit,
+            "dss_repository_commit": dss_repository_commit,
+            
             "overall_quality_status": quality_report.overall_status,
             "critical_issue_count": quality_report.critical_issue_count,
             "warning_issue_count": quality_report.warning_issue_count,

@@ -69,6 +69,12 @@ def test_validator_ranges(base_valid_df, test_config_path):
     out_df, report = validate_gn_dataset(df, test_config_path)
     assert report.overall_status == "FAIL"
     assert any(i.rule_name == "Range" and i.column == "gn_area_km2" for i in report.issues)
+    
+    df = base_valid_df.copy()
+    df.loc[0, "gn_point_on_surface_lat"] = 0.0 # Outside authoritative Sri Lanka bbox
+    out_df, report = validate_gn_dataset(df, test_config_path)
+    assert report.overall_status == "FAIL"
+    assert any(i.rule_name == "Range" and "gn_point_on_surface_lat/lon" in i.column for i in report.issues)
 
 def test_validator_consistency(base_valid_df, test_config_path):
     df = base_valid_df.copy()
