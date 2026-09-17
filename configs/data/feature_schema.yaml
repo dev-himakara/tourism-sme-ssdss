@@ -1,0 +1,35 @@
+# configs/data/feature_schema.yaml
+business_categories:
+  Accommodation:
+    code: "ACC"
+    description: "Hotels, guest houses, resorts, homestays, hostels"
+  Food_Beverage:
+    code: "FNB"
+    description: "Restaurants, cafes, bakeries, juice bars"
+  Wellness:
+    code: "WEL"
+    description: "Spas, ayurvedic centers, massage centers, yoga retreats"
+  Retail_Handicrafts:
+    code: "RET"
+    description: "Souvenir shops, handicraft stores, gem shops, tea shops"
+  Activity_Tour:
+    code: "ACT"
+    description: "Tour operators, travel agencies, surf schools, diving centers"
+
+poi_groups:
+  - Coastal_Asset
+  - Nature_Asset
+  - Cultural_Attraction
+  - Tourism_Activity
+  - Transport_Access
+
+destination_types:
+  - Hill Country
+  - Coastal
+  - Heritage
+  - Emerging
+  - Urban
+
+valid_latitude_range: [5.8667, 9.9000] # Base: 5.9167 to 9.85, with ±0.05 margin
+valid_longitude_range: [79.6333, 81.9333] # Base: 79.6833 to 81.8833, with ±0.05 margin
+density_consistency_tolerance: 0.01
