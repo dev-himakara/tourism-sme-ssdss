@@ -1,0 +1,26 @@
+rule_set_id: "accommodation_base_rules"
+version: "0.1.0"
+status: "draft"
+proposed_business_category: "Accommodation"
+effective_from: null
+effective_to: null
+source_basis:
+  - "Provisional expert rules for testing."
+direct_competitor_categories:
+  - "Accommodation"
+complementary_business_categories:
+  - "Food_Beverage"
+  - "Activity_Tour"
+  - "Retail_Handicrafts"
+relevant_attraction_groups:
+  - "Coastal_Asset"
+  - "Nature_Asset"
+  - "Cultural_Attraction"
+applicable_accessibility_indicators:
+  - "distance_to_bus_station_m"
+  - "distance_to_main_road_m"
+applicable_constraint_indicators:
+  - "industrial_presence_flag"
+explanation_labels:
+  competitor_density: "Density of existing accommodation providers"
+notes: "Accommodation is treated as a single aggregated SME category by research design; sub-types (Hotel, Guesthouse, Homestay) are not distinguished in this DSS."

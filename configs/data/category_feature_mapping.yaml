@@ -1,0 +1,55 @@
+version: "1.0.0"
+schema_compatibility: "1.0.0"
+
+# Maps taxonomy labels (business categories or attraction groups)
+# to exact column names in the GN master dataset schema for a specific metric type.
+
+mappings:
+  # Business Categories
+  Accommodation:
+    count: "business_count_Accommodation"
+    density: "business_density_Accommodation"
+  Food_Beverage:
+    count: "business_count_Food_Beverage"
+    density: "business_density_Food_Beverage"
+  Wellness:
+    count: "business_count_Wellness"
+    density: "business_density_Wellness"
+  Retail_Handicrafts:
+    count: "business_count_Retail_Handicrafts"
+    density: "business_density_Retail_Handicrafts"
+  Activity_Tour:
+    count: "business_count_Activity_Tour"
+    density: "business_density_Activity_Tour"
+
+  # POI Groups / Attractions
+  Coastal_Asset:
+    distance: "distance_to_nearest_Coastal_Asset_m"
+    count_2km: "count_Coastal_Asset_within_2km"
+    count_5km: "count_Coastal_Asset_within_5km"
+  Nature_Asset:
+    distance: "distance_to_nearest_Nature_Asset_m"
+    count_2km: "count_Nature_Asset_within_2km"
+    count_5km: "count_Nature_Asset_within_5km"
+  Cultural_Attraction:
+    distance: "distance_to_nearest_Cultural_Attraction_m"
+    count_2km: "count_Cultural_Attraction_within_2km"
+    count_5km: "count_Cultural_Attraction_within_5km"
+  Tourism_Activity:
+    distance: "distance_to_nearest_Tourism_Activity_m"
+    count_2km: "count_Tourism_Activity_within_2km"
+    count_5km: "count_Tourism_Activity_within_5km"
+  Transport_Access:
+    distance: "distance_to_nearest_Transport_Access_m"
+    count_2km: "count_Transport_Access_within_2km"
+    count_5km: "count_Transport_Access_within_5km"
+
+  # Accessibilities
+  distance_to_bus_station_m:
+    passthrough: "distance_to_bus_station_m"
+  distance_to_main_road_m:
+    passthrough: "distance_to_main_road_m"
+  distance_to_railway_station_m:
+    passthrough: "distance_to_railway_station_m"
+  industrial_presence_flag:
+    passthrough: "industrial_presence_flag"
