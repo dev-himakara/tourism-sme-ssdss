@@ -1,0 +1,15 @@
+version: "1.0.0"
+
+directory_structure:
+  dataset_filename: "gn_master_dataset.parquet"
+  report_filename: "quality_report.json"
+  manifest_filename: "manifest.json"
+
+parquet_engine: "pyarrow"
+
+# Defines the bounds provenance info to log
+spatial_bounds:
+  source: "config/settings.yaml:sri_lanka_operational_bbox"
+  version: "1.0.0"
+  coordinate_reference_system: "EPSG:4326"
+  boundary_type: "operational_query_and_validation_bbox"

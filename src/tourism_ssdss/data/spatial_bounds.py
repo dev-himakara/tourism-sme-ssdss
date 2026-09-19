@@ -31,6 +31,8 @@ def load_operational_bbox(config_path: Optional[str | Path] = None) -> Operation
         config_path = PROJECT_ROOT / "config" / "settings.yaml"
     else:
         config_path = Path(config_path)
+        if not config_path.is_absolute():
+            config_path = PROJECT_ROOT / config_path
         
     if not config_path.exists():
         raise FileNotFoundError(f"Configuration file not found: {config_path}")

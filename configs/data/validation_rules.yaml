@@ -1,0 +1,51 @@
+version: "1.0.0"
+
+uniqueness:
+  - columns: ["pipeline_run_id", "gn_id"]
+    severity: "CRITICAL"
+    message: "Duplicate gn_id within pipeline_run_id"
+
+referential:
+  - columns: ["ds_id"]
+    severity: "CRITICAL"
+    message: "Missing parent ds_id"
+
+range_checks:
+  positive_exclusive:
+    columns: ["gn_area_km2"]
+    severity: "CRITICAL"
+    message: "Area must be > 0"
+  non_negative_prefixes:
+    prefixes: ["distance_to_", "count_", "business_count_", "business_density_"]
+    severity: "CRITICAL"
+    message: "Must be >= 0"
+  date_not_in_future:
+    columns: ["data_collection_date"]
+    severity: "CRITICAL"
+    message: "Date in future"
+
+missing_data:
+  severities:
+    optional_columns: "WARNING"
+    prefix_match: "distance_to_nearest_"
+    prefix_severity: "WARNING"
+    default_severity: "CRITICAL"
+
+consistency:
+  density_tolerance: 0.01
+  business_categories:
+    - "Accommodation"
+    - "Food_Beverage"
+    - "Wellness"
+    - "Retail_Handicrafts"
+    - "Activity_Tour"
+  poi_groups:
+    - "Coastal_Asset"
+    - "Nature_Asset"
+    - "Cultural_Attraction"
+    - "Tourism_Activity"
+    - "Transport_Access"
+
+spatial:
+  operational_bbox_config: "config/settings.yaml"
+  severity: "CRITICAL"

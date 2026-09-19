@@ -4,7 +4,11 @@ import os
 import sys
 import subprocess
 from pathlib import Path
-from tourism_ssdss.data.config_alignment import verify_pipeline_config_alignment
+from tourism_ssdss.data.config_alignment import (
+    verify_pipeline_config_alignment,
+    assert_no_spatial_drift,
+    ConfigurationDriftError
+)
 
 def create_mock_config(path: Path, min_lat, max_lat, min_lon, max_lon):
     data = {
@@ -209,3 +213,47 @@ def test_cli_exit_nonzero_on_malformed_or_non_numeric_bbox(tmp_path):
     res2 = run_alignment_cli(dss_path, pipe_path)
     assert res2.returncode != 0
     assert "ERROR:" in res2.stderr
+
+# ----------------------------------------------------------------------
+# Drift Check Enforce Tests (assert_no_spatial_drift)
+# ----------------------------------------------------------------------
+
+def test_assert_no_spatial_drift_matches(tmp_path):
+    dss_path = tmp_path / "dss_config.yaml"
+    pipe_path = tmp_path / "pipe_config.yaml"
+    create_mock_config(dss_path, 5.91, 9.83, 79.52, 81.88)
+    create_mock_config(pipe_path, 5.91, 9.83, 79.52, 81.88)
+
+    # Should not raise
+    assert_no_spatial_drift(pipeline_config_path=pipe_path, dss_config_path=dss_path)
+
+def test_assert_no_spatial_drift_deliberate_desync_raises(tmp_path):
+    dss_path = tmp_path / "dss_config.yaml"
+    pipe_path = tmp_path / "pipe_config.yaml"
+    # DSS has 81.88 max_lon, Pipeline has 82.05 max_lon (deliberate desync)
+    create_mock_config(dss_path, 5.91, 9.83, 79.52, 81.88)
+    create_mock_config(pipe_path, 5.91, 9.83, 79.52, 82.05)
+
+    with pytest.raises(ConfigurationDriftError) as exc_info:
+        assert_no_spatial_drift(pipeline_config_path=pipe_path, dss_config_path=dss_path)
+
+    assert "Spatial bounding box drift detected" in str(exc_info.value)
+    assert "max_lon: DSS=81.88 vs Pipeline=82.05" in str(exc_info.value)
+
+def test_run_assessment_fails_on_desync_cli(tmp_path):
+    dss_path = tmp_path / "dss_config.yaml"
+    pipe_path = tmp_path / "pipe_config.yaml"
+    create_mock_config(dss_path, 5.91, 9.83, 79.52, 81.88)
+    create_mock_config(pipe_path, 5.91, 9.83, 79.52, 82.50) # Desync
+
+    run_assessment_script = Path(__file__).resolve().parent.parent / "scripts" / "run_assessment.py"
+    cmd = [
+        sys.executable,
+        str(run_assessment_script),
+        "--dss-config", str(dss_path),
+        "--pipeline-config", str(pipe_path)
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    assert res.returncode == 2
+    assert "DRIFT ERROR: Spatial bounding box drift detected!" in res.stderr
+    assert "max_lon: DSS=81.88 vs Pipeline=82.5" in res.stderr

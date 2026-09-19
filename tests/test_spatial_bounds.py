@@ -1,8 +1,9 @@
 import pytest
 import pandas as pd
+import yaml
 from tourism_ssdss.data.spatial_bounds import load_operational_bbox, is_within_operational_bbox, OperationalBBox
 from tourism_ssdss.data.validator import validate_gn_dataset
-from tourism_ssdss.data.schema import load_feature_schema
+from tourism_ssdss.data.contracts import LoadResult
 
 def test_adapter_returns_authoritative_config():
     bbox = load_operational_bbox()
@@ -27,15 +28,21 @@ def test_outside_limits_rejected():
     assert not is_within_operational_bbox(7.0, 82.0, bbox)
 
 def test_validator_produces_structured_issue_for_invalid_coords(tmp_path):
-    import yaml
-    config = {
-        "business_categories": {},
-        "poi_groups": [],
-        "density_consistency_tolerance": 0.01
+    schema = {
+        "version": "1.0",
+        "columns": {}
     }
-    path = tmp_path / "feature_schema.yaml"
-    with open(path, "w") as f:
-        yaml.dump(config, f)
+    schema_path = tmp_path / "schema.yaml"
+    with open(schema_path, "w") as f:
+        yaml.dump(schema, f)
+        
+    rules = {
+        "version": "1.0",
+        "spatial": {"severity": "CRITICAL"}
+    }
+    rules_path = tmp_path / "rules.yaml"
+    with open(rules_path, "w") as f:
+        yaml.dump(rules, f)
         
     df = pd.DataFrame({
         "pipeline_run_id": ["run1"],
@@ -51,7 +58,8 @@ def test_validator_produces_structured_issue_for_invalid_coords(tmp_path):
         "data_collection_date": [pd.Timestamp("2026-01-01")]
     })
     
-    out_df, report = validate_gn_dataset(df, path)
+    load_res = LoadResult(df=df, source_file_path="dummy.csv", schema_version="1.0")
+    out_df, report = validate_gn_dataset(load_res, rules_path, schema_path)
     
     # Original coordinates remain unaltered
     assert out_df.loc[0, "gn_point_on_surface_lat"] == 1.0

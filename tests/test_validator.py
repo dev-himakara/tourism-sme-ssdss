@@ -3,24 +3,58 @@ import pandas as pd
 import yaml
 from datetime import datetime
 from tourism_ssdss.data.validator import validate_gn_dataset
+from tourism_ssdss.data.contracts import LoadResult
 
 @pytest.fixture
-def test_config_path(tmp_path):
-    config = {
-        "business_categories": {"Accommodation": {}},
-        "poi_groups": ["Coastal_Asset"],
-        "valid_latitude_range": [5.0, 10.0],
-        "valid_longitude_range": [79.0, 82.0],
-        "density_consistency_tolerance": 0.01
+def test_config_paths(tmp_path):
+    schema = {
+        "version": "1.0.0",
+        "columns": {
+            "pipeline_run_id": {"required": True},
+            "gn_id": {"required": True},
+            "gn_area_km2": {"required": True},
+            "ds_id": {"required": True},
+            "distance_to_railway_station_m": {"required": False},
+            "count_Coastal_Asset_within_5km": {"required": True}
+        }
     }
-    path = tmp_path / "feature_schema.yaml"
-    with open(path, "w") as f:
-        yaml.dump(config, f)
-    return str(path)
+    schema_path = tmp_path / "schema.yaml"
+    with open(schema_path, "w") as f:
+        yaml.dump(schema, f)
+        
+    rules = {
+        "version": "1.0.0",
+        "uniqueness": [{"columns": ["pipeline_run_id", "gn_id"], "severity": "CRITICAL"}],
+        "referential": [{"columns": ["ds_id"], "severity": "CRITICAL"}],
+        "range_checks": {
+            "positive_exclusive": {"columns": ["gn_area_km2"], "severity": "CRITICAL"},
+            "date_not_in_future": {"columns": ["data_collection_date"], "severity": "CRITICAL"},
+            "non_negative_prefixes": {"prefixes": ["business_density_"], "severity": "CRITICAL"}
+        },
+        "consistency": {
+            "density_tolerance": 0.01,
+            "business_categories": ["Accommodation"],
+            "poi_groups": ["Coastal_Asset"]
+        },
+        "missing_data": {
+            "severities": {
+                "optional_columns": "WARNING",
+                "default_severity": "CRITICAL"
+            }
+        },
+        "spatial": {
+            "severity": "CRITICAL"
+        }
+    }
+    rules_path = tmp_path / "rules.yaml"
+    with open(rules_path, "w") as f:
+        yaml.dump(rules, f)
+        
+    return str(rules_path), str(schema_path)
 
 @pytest.fixture
-def base_valid_df():
-    return pd.DataFrame({
+def base_load_result():
+    df = pd.DataFrame({
         "pipeline_run_id": ["run1"],
         "ds_id": ["ds1"],
         "gn_id": ["gn1"],
@@ -43,55 +77,61 @@ def base_valid_df():
         "count_Coastal_Asset_within_2km": [1],
         "count_Coastal_Asset_within_5km": [2],
     })
+    return LoadResult(df=df, source_file_path="dummy.csv", schema_version="1.0.0")
 
-def test_validator_pass(base_valid_df, test_config_path):
-    df, report = validate_gn_dataset(base_valid_df, test_config_path)
+def test_validator_pass(base_load_result, test_config_paths):
+    rules_path, schema_path = test_config_paths
+    df, report = validate_gn_dataset(base_load_result, rules_path, schema_path)
     assert report.overall_status == "PASS"
     assert report.critical_issue_count == 0
     assert report.warning_issue_count == 0
 
-def test_validator_uniqueness(base_valid_df, test_config_path):
-    df = pd.concat([base_valid_df, base_valid_df], ignore_index=True)
-    out_df, report = validate_gn_dataset(df, test_config_path)
+def test_validator_uniqueness(base_load_result, test_config_paths):
+    rules_path, schema_path = test_config_paths
+    df = pd.concat([base_load_result.df, base_load_result.df], ignore_index=True)
+    base_load_result.df = df
+    out_df, report = validate_gn_dataset(base_load_result, rules_path, schema_path)
     assert report.overall_status == "FAIL"
     assert any(i.rule_name == "Uniqueness" for i in report.issues)
 
-def test_validator_referential(base_valid_df, test_config_path):
-    df = base_valid_df.copy()
-    df.loc[0, "ds_id"] = None
-    out_df, report = validate_gn_dataset(df, test_config_path)
+def test_validator_referential(base_load_result, test_config_paths):
+    rules_path, schema_path = test_config_paths
+    base_load_result.df.loc[0, "ds_id"] = None
+    out_df, report = validate_gn_dataset(base_load_result, rules_path, schema_path)
     assert report.overall_status == "FAIL"
     assert any(i.rule_name == "Referential" for i in report.issues)
 
-def test_validator_ranges(base_valid_df, test_config_path):
-    df = base_valid_df.copy()
-    df.loc[0, "gn_area_km2"] = -1.0
-    out_df, report = validate_gn_dataset(df, test_config_path)
+def test_validator_ranges(base_load_result, test_config_paths):
+    rules_path, schema_path = test_config_paths
+    base_load_result.df.loc[0, "gn_area_km2"] = -1.0
+    out_df, report = validate_gn_dataset(base_load_result, rules_path, schema_path)
     assert report.overall_status == "FAIL"
     assert any(i.rule_name == "Range" and i.column == "gn_area_km2" for i in report.issues)
     
-    df = base_valid_df.copy()
-    df.loc[0, "gn_point_on_surface_lat"] = 0.0 # Outside authoritative Sri Lanka bbox
-    out_df, report = validate_gn_dataset(df, test_config_path)
+    # Reset and test spatial
+    base_load_result.df.loc[0, "gn_area_km2"] = 10.0
+    base_load_result.df.loc[0, "gn_point_on_surface_lat"] = 0.0 # Outside bounding box
+    out_df, report = validate_gn_dataset(base_load_result, rules_path, schema_path)
     assert report.overall_status == "FAIL"
     assert any(i.rule_name == "Range" and "gn_point_on_surface_lat/lon" in i.column for i in report.issues)
 
-def test_validator_consistency(base_valid_df, test_config_path):
-    df = base_valid_df.copy()
-    df.loc[0, "business_density_Accommodation"] = 999.0
-    out_df, report = validate_gn_dataset(df, test_config_path)
+def test_validator_consistency(base_load_result, test_config_paths):
+    rules_path, schema_path = test_config_paths
+    base_load_result.df.loc[0, "business_density_Accommodation"] = 999.0
+    out_df, report = validate_gn_dataset(base_load_result, rules_path, schema_path)
     assert report.overall_status == "PASS_WITH_WARNINGS"
     assert any(i.rule_name == "Consistency" for i in report.issues)
 
-def test_validator_missing_data(base_valid_df, test_config_path):
-    df = base_valid_df.copy()
-    df.loc[0, "distance_to_railway_station_m"] = pd.NA
-    out_df, report = validate_gn_dataset(df, test_config_path)
+def test_validator_missing_data(base_load_result, test_config_paths):
+    rules_path, schema_path = test_config_paths
+    base_load_result.df.loc[0, "distance_to_railway_station_m"] = pd.NA
+    out_df, report = validate_gn_dataset(base_load_result, rules_path, schema_path)
     assert report.overall_status == "PASS_WITH_WARNINGS"
     assert any(i.rule_name == "MissingData" for i in report.issues)
 
-def test_validator_category_completeness(base_valid_df, test_config_path):
-    df = base_valid_df.drop(columns=["count_Coastal_Asset_within_5km"])
-    out_df, report = validate_gn_dataset(df, test_config_path)
+def test_validator_category_completeness(base_load_result, test_config_paths):
+    rules_path, schema_path = test_config_paths
+    base_load_result.df = base_load_result.df.drop(columns=["count_Coastal_Asset_within_5km"])
+    out_df, report = validate_gn_dataset(base_load_result, rules_path, schema_path)
     assert report.overall_status == "PASS_WITH_WARNINGS"
     assert any(i.rule_name == "CategoryCompleteness" for i in report.issues)

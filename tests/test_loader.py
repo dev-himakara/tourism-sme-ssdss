@@ -1,68 +1,60 @@
 import pytest
 import pandas as pd
-import yaml
 from pathlib import Path
+import yaml
+from datetime import datetime
+
 from tourism_ssdss.data.loader import load_gn_master_dataset, SchemaValidationError
 
 @pytest.fixture
-def test_config_path(tmp_path):
-    config = {
-        "business_categories": {"Accommodation": {}},
-        "poi_groups": ["Coastal_Asset"],
-        "valid_latitude_range": [5.0, 10.0],
-        "valid_longitude_range": [79.0, 82.0]
+def mock_schema_path(tmp_path):
+    schema = {
+        "version": "1.0.0",
+        "columns": {
+            "pipeline_run_id": {"dtype": "string", "required": True},
+            "gn_id": {"dtype": "string", "required": True},
+            "gn_area_km2": {"dtype": "float64", "required": True},
+            "data_collection_date": {"dtype": "datetime64[ns]", "required": True},
+            "optional_col": {"dtype": "string", "required": False}
+        }
     }
-    path = tmp_path / "feature_schema.yaml"
+    path = tmp_path / "schema.yaml"
     with open(path, "w") as f:
-        yaml.dump(config, f)
-    return str(path)
+        yaml.dump(schema, f)
+    return path
 
-@pytest.fixture
-def valid_df():
-    return pd.DataFrame({
-        "pipeline_run_id": ["run1", "run1"],
-        "ds_id": ["ds1", "ds1"],
-        "gn_id": ["gn1", "gn2"],
-        "gn_name": ["Name1", "Name2"],
-        "destination_type": ["Coastal", "Coastal"],
-        "gn_area_km2": [10.0, 10.0],
-        "gn_point_on_surface_lat": [6.0, 6.0],
-        "gn_point_on_surface_lon": [80.0, 80.0],
-        "distance_to_bus_station_m": [100.0, 100.0],
-        "distance_to_main_road_m": [50.0, 50.0],
-        "distance_to_railway_station_m": [1000.0, 1000.0],
-        "industrial_presence_flag": [False, False],
-        "ds_population_density": [100.0, 100.0],
-        "ds_poverty_headcount_index": [0.1, 0.1],
-        "source_name": ["test", "test"],
-        "data_collection_date": ["2026-01-01", "2026-01-01"],
-        "business_count_Accommodation": [5, 2],
-        "business_density_Accommodation": [0.5, 0.2],
-        "distance_to_nearest_Coastal_Asset_m": [50.0, 50.0],
-        "count_Coastal_Asset_within_2km": [1, 1],
-        "count_Coastal_Asset_within_5km": [2, 2],
+def test_loader_valid(tmp_path, mock_schema_path):
+    df = pd.DataFrame({
+        "pipeline_run_id": ["run1"],
+        "gn_id": ["gn1"],
+        "gn_area_km2": [10.5],
+        "data_collection_date": ["2026-01-01T00:00:00"]
     })
-
-def test_load_gn_master_dataset_valid(tmp_path, test_config_path, valid_df):
     csv_path = tmp_path / "test.csv"
-    valid_df.to_csv(csv_path, index=False)
+    df.to_csv(csv_path, index=False)
     
-    df = load_gn_master_dataset(csv_path, test_config_path)
-    assert len(df) == 2
-    assert "data_quality_flag" in df.columns
+    res = load_gn_master_dataset(csv_path, mock_schema_path)
+    assert res.schema_version == "1.0.0"
+    assert res.source_file_path == str(csv_path)
+    
+    # Check types
+    assert pd.api.types.is_string_dtype(res.df["gn_id"])
+    assert pd.api.types.is_float_dtype(res.df["gn_area_km2"])
+    assert pd.api.types.is_datetime64_any_dtype(res.df["data_collection_date"])
+    
+    # Check optional col was added
+    assert "optional_col" in res.df.columns
+    assert res.df["optional_col"].isna().all()
 
-def test_load_gn_master_dataset_missing_col(tmp_path, test_config_path, valid_df):
+def test_loader_missing_required(tmp_path, mock_schema_path):
+    df = pd.DataFrame({
+        "pipeline_run_id": ["run1"],
+        # Missing gn_id
+        "gn_area_km2": [10.5],
+        "data_collection_date": ["2026-01-01T00:00:00"]
+    })
     csv_path = tmp_path / "test.csv"
-    invalid_df = valid_df.drop(columns=["gn_id"])
-    invalid_df.to_csv(csv_path, index=False)
+    df.to_csv(csv_path, index=False)
     
     with pytest.raises(SchemaValidationError, match="Missing required columns"):
-        load_gn_master_dataset(csv_path, test_config_path)
-
-def test_load_gn_master_dataset_duplicate_gn_id(tmp_path, test_config_path, valid_df):
-    csv_path = tmp_path / "test.csv"
-    valid_df.loc[1, "gn_id"] = "gn1"  # duplicate
-    valid_df.to_csv(csv_path, index=False)
-    
-    with pytest.raises(SchemaValidationError, match="Duplicate gn_id"):
-        load_gn_master_dataset(csv_path, test_config_path)
+        load_gn_master_dataset(csv_path, mock_schema_path)

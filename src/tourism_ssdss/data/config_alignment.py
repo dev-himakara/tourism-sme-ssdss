@@ -12,6 +12,32 @@ class AlignmentResult:
     is_matched: bool
     message: str
 
+class ConfigurationDriftError(RuntimeError):
+    """Raised when DSS-local configuration drifts from the upstream pipeline configuration."""
+    pass
+
+def assert_no_spatial_drift(
+    pipeline_config_path: str | Path,
+    dss_config_path: str | Path | None = None
+) -> None:
+    """
+    Asserts that the DSS-local configuration matches the upstream pipeline configuration.
+    
+    1. Loads both config files.
+    2. Compares the four bbox values (min_lat, max_lat, min_lon, max_lon).
+    3. Raises ConfigurationDriftError with detailed mismatch info if they differ.
+    """
+    if dss_config_path is None:
+        from tourism_ssdss.utils.paths import PROJECT_ROOT
+        dss_config_path = PROJECT_ROOT / "config" / "settings.yaml"
+
+    result = verify_pipeline_config_alignment(
+        dss_config_path=dss_config_path,
+        pipeline_config_path=pipeline_config_path
+    )
+    if not result.is_matched:
+        raise ConfigurationDriftError(f"Spatial bounding box drift detected!\n{result.message}")
+
 def verify_pipeline_config_alignment(
     dss_config_path: str | Path,
     pipeline_config_path: str | Path
