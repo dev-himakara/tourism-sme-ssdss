@@ -84,10 +84,11 @@ def check_ranges(df: pd.DataFrame, rules: Dict[str, Any]) -> List[QualityIssue]:
             issues.append(QualityIssue("Range", spatial_rules.get("severity", "CRITICAL"), row["gn_id"], "gn_point_on_surface_lat/lon", msg, 1))
             
     dates = range_config.get("date_not_in_future", {})
-    today = pd.Timestamp(datetime.now().date())
+    now = pd.Timestamp.now()
     for col in dates.get("columns", []):
         if col in df.columns:
-            invalid_date = df[df[col] > today]
+            compare_now = pd.Timestamp.now(tz=df[col].dt.tz) if getattr(df[col].dt, "tz", None) is not None else now
+            invalid_date = df[df[col] > compare_now]
             for _, row in invalid_date.iterrows():
                 issues.append(QualityIssue("Range", dates.get("severity", "CRITICAL"), row["gn_id"], col, dates.get("message", "Date in future"), 1))
                 
