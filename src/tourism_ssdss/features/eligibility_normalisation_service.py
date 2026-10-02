@@ -26,9 +26,11 @@ class EligibilityAndNormalisationService:
             
         version = data.get("version", "unknown")
         
-        # Determine top-level default policy
+        # Determine top-level default policy from normalisation_defaults
         default_policy = "exclude_from_aggregation"
-        if "missing_data_policy" in data and "constant_feature_policy_default" in data["missing_data_policy"]:
+        if "normalisation_defaults" in data and "constant_feature_policy" in data["normalisation_defaults"]:
+            default_policy = data["normalisation_defaults"]["constant_feature_policy"]
+        elif "missing_data_policy" in data and "constant_feature_policy_default" in data["missing_data_policy"]:
             default_policy = data["missing_data_policy"]["constant_feature_policy_default"]
             
         specs = []

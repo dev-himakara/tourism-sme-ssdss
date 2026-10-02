@@ -3,8 +3,10 @@ schema_compatibility: "1.0.0"
 required_context_fields:
   - "industrial_presence_flag"
 missing_data_policy:
-  default: "raise"
-  constant_feature_policy_default: "exclude_from_aggregation"  # Or "ignore", but strict is better initially. Let's say "raise" if a mapped column is missing in dataset schema, but for NaN values, pandas aggregation handles it (sum ignores NaN by default in pandas, but we should be explicit). We'll handle this in the deriver.
+  default: "raise"  # Or "ignore", but strict is better initially. Let's say "raise" if a mapped column is missing in dataset schema, but for NaN values, pandas aggregation handles it (sum ignores NaN by default in pandas, but we should be explicit). We'll handle this in the deriver.
+
+normalisation_defaults:
+  constant_feature_policy: "exclude_from_aggregation"
 
 features:
   - feature_id: "direct_competitor_density"
