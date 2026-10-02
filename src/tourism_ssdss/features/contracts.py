@@ -50,6 +50,7 @@ class NormalisationSpec:
 @dataclass(frozen=True)
 class NormalisationBenchmark:
     feature_id: str
+    column_name: str
     method: str
     benchmark_values: Dict[str, float]  # e.g., {'min': x, 'max': y} or {'mean': x, 'std': y}
     eligible_gn_count: int

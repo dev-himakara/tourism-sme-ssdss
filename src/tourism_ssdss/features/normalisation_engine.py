@@ -100,6 +100,7 @@ class NormalisationEngine:
                         
                 benchmarks.append(NormalisationBenchmark(
                     feature_id=f_id,
+                    column_name=col_name,
                     method="min_max",
                     benchmark_values={"min": float(c_min), "max": float(c_max)},
                     eligible_gn_count=len(eligible_gn_ids),
@@ -145,6 +146,7 @@ class NormalisationEngine:
                         
                 benchmarks.append(NormalisationBenchmark(
                     feature_id=f_id,
+                    column_name=col_name,
                     method="z_score",
                     benchmark_values={"mean": float(c_mean), "std": float(c_std) if not pd.isna(c_std) else 0.0},
                     eligible_gn_count=len(eligible_gn_ids),

@@ -1,0 +1,20 @@
+version: "1.0.0"
+display_name: "Attraction-Focused"
+description: "Draft illustrative template emphasizing proximity to attractions."
+proposed_business_category: "Accommodation"
+status: "draft"
+aggregation_method: "weighted_sum"
+weight_source: "template"
+rationale: "Illustrative scenario, not empirically validated."
+criteria:
+  - feature_id: "relevant_attraction_distance_min"
+    weight: 0.4
+  - feature_id: "relevant_attraction_count_2km"
+    weight: 0.3
+  - feature_id: "direct_competitor_density"
+    weight: 0.1
+  - feature_id: "complementary_business_count"
+    weight: 0.1
+  - feature_id: "accessibility_aggregate"
+    weight: 0.1
+  # constraint_aggregate is deliberately not selected, to test missing criteria

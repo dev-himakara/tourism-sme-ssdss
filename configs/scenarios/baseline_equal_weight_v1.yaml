@@ -1,0 +1,21 @@
+version: "1.0.0"
+display_name: "Baseline Equal Weight"
+description: "Draft methodological baseline using equal weights across all selected criteria."
+proposed_business_category: "Accommodation"
+status: "draft"
+aggregation_method: "weighted_sum"
+weight_source: "methodological_baseline"
+rationale: "Demonstration baseline. Not expert-validated preferences."
+criteria:
+  - feature_id: "direct_competitor_density"
+    weight: 0.16666666666666666
+  - feature_id: "complementary_business_count"
+    weight: 0.16666666666666666
+  - feature_id: "relevant_attraction_distance_min"
+    weight: 0.16666666666666666
+  - feature_id: "relevant_attraction_count_2km"
+    weight: 0.16666666666666666
+  - feature_id: "accessibility_aggregate"
+    weight: 0.16666666666666666
+  - feature_id: "constraint_aggregate"
+    weight: 0.16666666666666666
