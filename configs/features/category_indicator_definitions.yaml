@@ -1,0 +1,79 @@
+version: "1.0.0"
+schema_compatibility: "1.0.0"
+required_context_fields:
+  - "industrial_presence_flag"
+missing_data_policy:
+  default: "raise"  # Or "ignore", but strict is better initially. Let's say "raise" if a mapped column is missing in dataset schema, but for NaN values, pandas aggregation handles it (sum ignores NaN by default in pandas, but we should be explicit). We'll handle this in the deriver.
+
+normalisation_defaults:
+  constant_feature_policy: "exclude_from_aggregation"
+
+features:
+  - feature_id: "direct_competitor_density"
+    output_column_name: "feat_competitor_density"
+    feature_family: "competition"
+    enabled: true
+    source_selector_type: "direct_competitor_categories"
+    aggregation_method: "sum"
+    expected_source_metric: "density"
+    description: "Sum of densities of direct competitors"
+    direction: "cost"
+    method: "min_max"
+
+  - feature_id: "complementary_business_count"
+    output_column_name: "feat_complementary_count"
+    feature_family: "synergy"
+    enabled: true
+    source_selector_type: "complementary_business_categories"
+    aggregation_method: "sum"
+    expected_source_metric: "count"
+    description: "Sum of counts of complementary businesses"
+    direction: "benefit"
+    method: "min_max"
+
+  - feature_id: "relevant_attraction_distance_min"
+    output_column_name: "feat_min_attraction_distance"
+    feature_family: "attraction"
+    enabled: true
+    source_selector_type: "relevant_attraction_groups"
+    aggregation_method: "minimum"
+    expected_source_metric: "distance"
+    description: "Minimum distance to any relevant attraction group"
+    direction: "cost"
+    method: "min_max"
+
+  - feature_id: "relevant_attraction_count_2km"
+    output_column_name: "feat_attraction_count_2km"
+    feature_family: "attraction"
+    enabled: true
+    source_selector_type: "relevant_attraction_groups"
+    aggregation_method: "sum"
+    expected_source_metric: "count_2km"
+    description: "Sum of counts of relevant attraction groups within 2km"
+    direction: "benefit"
+    method: "min_max"
+
+  - feature_id: "accessibility_aggregate"
+    output_column_name: "feat_accessibility_sum"
+    feature_family: "accessibility"
+    enabled: true
+    source_selector_type: "applicable_accessibility_indicators"
+    aggregation_method: "sum"
+    expected_source_metric: "passthrough"
+    description: "Sum of applicable accessibility indicators"
+    direction: "benefit"
+    method: "min_max"
+
+  - feature_id: "constraint_aggregate"
+    output_column_name: "feat_constraint_sum"
+    feature_family: "constraint"
+    enabled: true
+    source_selector_type: "applicable_constraint_indicators"
+    aggregation_method: "sum"
+    expected_source_metric: "passthrough"
+    description: "Sum of applicable constraint indicators"
+    direction: "cost"
+    method: "min_max"
+
+
+
