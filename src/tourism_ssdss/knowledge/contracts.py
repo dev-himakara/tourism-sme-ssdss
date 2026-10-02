@@ -77,3 +77,4 @@ class DerivationResult:
     feature_definition_version: str
     derivation_timestamp: datetime
     warnings: List[str] = field(default_factory=list)
+    required_context_fields: tuple[str, ...] = field(default_factory=tuple)

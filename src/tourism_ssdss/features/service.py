@@ -62,12 +62,17 @@ class FeatureDerivationService:
         # 2. Load Feature Definitions
         feature_definitions = self.load_feature_definitions()
         
+        with open(self.feature_definitions_path, "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        required_context_fields = data.get("required_context_fields", [])
+        
         # 3. Derive Features
         derivation_result = self.deriver.derive_features(
             load_result=load_result,
             quality_report=quality_report,
             rule_set=rule_set,
-            feature_definitions=feature_definitions
+            feature_definitions=feature_definitions,
+            required_context_fields=required_context_fields
         )
         
         return derivation_result

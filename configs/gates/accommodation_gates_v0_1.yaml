@@ -1,0 +1,12 @@
+gate_config_id: "accommodation_gates"
+version: "0.1.0"
+status: "draft"
+proposed_business_category: "Accommodation"
+rules:
+  - rule_id: "exclude_industrial_zone"
+    field: "industrial_presence_flag"
+    operator: "equals"
+    threshold: false
+    severity: "hard_exclude"
+    message: "GN division has industrial presence incompatible with {category}"
+notes: "Provisional thresholds pending literature/expert validation."

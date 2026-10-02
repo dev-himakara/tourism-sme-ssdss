@@ -23,8 +23,11 @@ class CategoryFeatureDeriver:
         load_result: LoadResult,
         quality_report: QualityReport,
         rule_set: RuleSet,
-        feature_definitions: List[FeatureDefinition]
+        feature_definitions: List[FeatureDefinition],
+        required_context_fields: Optional[List[str]] = None
     ) -> DerivationResult:
+        
+        required_context_fields = required_context_fields or []
         
         # 1. Quality Gate
         if quality_report.overall_status == "FAIL" and not self.allow_failed_quality:
@@ -33,7 +36,7 @@ class CategoryFeatureDeriver:
                 "Explicitly set allow_failed_quality=True to override."
             )
 
-        # 2. Setup output Dataframe with identity columns (gn_id, ds_id at minimum)
+        # 2. Setup output Dataframe with identity columns and required context fields
         df = load_result.df
         identity_cols = ["gn_id", "ds_id"]
         
@@ -42,7 +45,15 @@ class CategoryFeatureDeriver:
             if col not in df.columns:
                 raise FeatureDerivationError(f"Required identity column '{col}' missing in dataset.")
                 
-        out_df = df[identity_cols].copy()
+        # Verify required context fields exist
+        for col in required_context_fields:
+            if col not in df.columns:
+                raise FeatureDerivationError(f"Required context field '{col}' missing from Data Layer LoadResult.")
+                
+        # Include both identity columns and required context fields in out_df
+        base_cols = identity_cols + required_context_fields
+        out_df = df[base_cols].copy()
+        
         feature_metadata = {}
         warnings = []
         
@@ -121,5 +132,6 @@ class CategoryFeatureDeriver:
             provider_type=rule_set.provider_type,
             feature_definition_version="1.0.0", # we'll extract this properly if passed
             derivation_timestamp=datetime.utcnow(),
-            warnings=warnings
+            warnings=warnings,
+            required_context_fields=tuple(required_context_fields)
         )

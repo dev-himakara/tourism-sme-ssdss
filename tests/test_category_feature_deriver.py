@@ -116,3 +116,30 @@ def test_missing_identity_column(dummy_load_result, dummy_quality_report, dummy_
     
     with pytest.raises(FeatureDerivationError, match="Required identity column 'gn_id' missing"):
         deriver.derive_features(dummy_load_result, dummy_quality_report, dummy_rule_set, [])
+
+def test_derive_features_context_fields(dummy_load_result, dummy_quality_report, dummy_rule_set):
+    # Add a mock context field to the load result
+    dummy_load_result.df["industrial_presence_flag"] = [False, True]
+    
+    mock_mapper = MagicMock()
+    deriver = CategoryFeatureDeriver(taxonomy_mapper=mock_mapper)
+    
+    res = deriver.derive_features(
+        dummy_load_result, dummy_quality_report, dummy_rule_set, [],
+        required_context_fields=["industrial_presence_flag"]
+    )
+    
+    df_out = res.derived_features_df
+    assert "industrial_presence_flag" in df_out.columns
+    assert list(df_out["industrial_presence_flag"]) == [False, True]
+    assert tuple(res.required_context_fields) == ("industrial_presence_flag",)
+
+def test_missing_context_field_raises(dummy_load_result, dummy_quality_report, dummy_rule_set):
+    mock_mapper = MagicMock()
+    deriver = CategoryFeatureDeriver(taxonomy_mapper=mock_mapper)
+    
+    with pytest.raises(FeatureDerivationError, match="Required context field 'missing_flag' missing from Data Layer LoadResult"):
+        deriver.derive_features(
+            dummy_load_result, dummy_quality_report, dummy_rule_set, [],
+            required_context_fields=["missing_flag"]
+        )

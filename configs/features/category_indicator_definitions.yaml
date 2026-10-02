@@ -1,7 +1,10 @@
 version: "1.0.0"
 schema_compatibility: "1.0.0"
+required_context_fields:
+  - "industrial_presence_flag"
 missing_data_policy:
-  default: "raise"  # Or "ignore", but strict is better initially. Let's say "raise" if a mapped column is missing in dataset schema, but for NaN values, pandas aggregation handles it (sum ignores NaN by default in pandas, but we should be explicit). We'll handle this in the deriver.
+  default: "raise"
+  constant_feature_policy_default: "exclude_from_aggregation"  # Or "ignore", but strict is better initially. Let's say "raise" if a mapped column is missing in dataset schema, but for NaN values, pandas aggregation handles it (sum ignores NaN by default in pandas, but we should be explicit). We'll handle this in the deriver.
 
 features:
   - feature_id: "direct_competitor_density"
@@ -12,6 +15,8 @@ features:
     aggregation_method: "sum"
     expected_source_metric: "density"
     description: "Sum of densities of direct competitors"
+    direction: "cost"
+    method: "min_max"
 
   - feature_id: "complementary_business_count"
     output_column_name: "feat_complementary_count"
@@ -21,6 +26,8 @@ features:
     aggregation_method: "sum"
     expected_source_metric: "count"
     description: "Sum of counts of complementary businesses"
+    direction: "benefit"
+    method: "min_max"
 
   - feature_id: "relevant_attraction_distance_min"
     output_column_name: "feat_min_attraction_distance"
@@ -30,6 +37,8 @@ features:
     aggregation_method: "minimum"
     expected_source_metric: "distance"
     description: "Minimum distance to any relevant attraction group"
+    direction: "cost"
+    method: "min_max"
 
   - feature_id: "relevant_attraction_count_2km"
     output_column_name: "feat_attraction_count_2km"
@@ -39,6 +48,8 @@ features:
     aggregation_method: "sum"
     expected_source_metric: "count_2km"
     description: "Sum of counts of relevant attraction groups within 2km"
+    direction: "benefit"
+    method: "min_max"
 
   - feature_id: "accessibility_aggregate"
     output_column_name: "feat_accessibility_sum"
@@ -48,6 +59,8 @@ features:
     aggregation_method: "sum"
     expected_source_metric: "passthrough"
     description: "Sum of applicable accessibility indicators"
+    direction: "benefit"
+    method: "min_max"
 
   - feature_id: "constraint_aggregate"
     output_column_name: "feat_constraint_sum"
@@ -57,3 +70,8 @@ features:
     aggregation_method: "sum"
     expected_source_metric: "passthrough"
     description: "Sum of applicable constraint indicators"
+    direction: "cost"
+    method: "min_max"
+
+
+
