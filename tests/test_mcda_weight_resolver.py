@@ -34,9 +34,9 @@ def dummy_norm_set():
             NormalisationBenchmark("feat_B", "col_B", "min_max", {"min":0, "max":1}, 10, datetime.utcnow(), active_for_aggregation=True),
             NormalisationBenchmark("feat_C", "col_C", "min_max", {"min":0, "max":1}, 10, datetime.utcnow(), active_for_aggregation=True),
         ],
-        gate_report_ref="v1",
+        gate_report_ref="v1", normalisation_artifact_id="art1",
         normalisation_config_version="v1",
-        snapshot_id="snap1",
+        snapshot_id="snap1", business_category="Accommodation",
         rule_set_id="r1",
         rule_set_version="v1",
         feature_definition_version="v1",
@@ -80,10 +80,11 @@ def test_resolve_neutral_policy_inactive(dummy_scenario, dummy_norm_set):
     assert "feat_C" in result.inactive_exclusions
     assert "feat_C" not in result.effective_weights
 
-def test_resolve_explicit_constant_zero_policy_remains_active(dummy_scenario, dummy_norm_set):
+@pytest.mark.parametrize("constant_policy", ["zero", "one"])
+def test_resolve_explicit_constant_policies_remain_active(dummy_scenario, dummy_norm_set, constant_policy):
     dummy_norm_set.benchmarks[1] = NormalisationBenchmark(
         "feat_B", "col_B", "min_max", {"min":0, "max":0}, 10, datetime.utcnow(), 
-        constant_feature=True, constant_feature_policy="zero", active_for_aggregation=True
+        constant_feature=True, constant_feature_policy=constant_policy, active_for_aggregation=True
     )
     
     resolver = WeightResolver()
@@ -108,7 +109,7 @@ def test_resolve_zero_weight_criterion():
             NormalisationBenchmark("feat_A", "col_A", "min_max", {"min":0, "max":1}, 10, datetime.utcnow(), active_for_aggregation=True),
             NormalisationBenchmark("feat_B", "col_B", "min_max", {"min":0, "max":1}, 10, datetime.utcnow(), active_for_aggregation=True),
         ],
-        gate_report_ref="v1", normalisation_config_version="v1", snapshot_id="snap1",
+        gate_report_ref="v1", normalisation_artifact_id="art1", normalisation_config_version="v1", snapshot_id="snap1", business_category="Accommodation",
         rule_set_id="r1", rule_set_version="v1", feature_definition_version="v1", generation_timestamp=datetime.utcnow()
     )
     

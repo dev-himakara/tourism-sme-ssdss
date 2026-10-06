@@ -71,6 +71,7 @@ class DerivationResult:
     feature_metadata: Dict[str, Any]
     snapshot_id: str
     source_schema_version: str
+    proposed_business_category: str
     rule_set_id: str
     rule_set_version: str
     provider_type: str

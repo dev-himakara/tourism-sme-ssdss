@@ -8,6 +8,9 @@ class WeightedSumAggregationEngine:
     TOLERANCE = 1e-4
     
     def aggregate(self, norm_set: NormalisedFeatureSet, resolved_weights: ResolvedWeightSet, scenario_status: str, scenario_digest: str = None) -> AggregationResult:
+        if resolved_weights.normalisation_ref != norm_set.normalisation_artifact_id:
+            raise ValueError(f"Resolved weights bound to artifact '{resolved_weights.normalisation_ref}' cannot be applied to artifact '{norm_set.normalisation_artifact_id}'")
+            
         df = norm_set.normalised_df
         
         # Check uniqueness of GN identity
@@ -24,7 +27,11 @@ class WeightedSumAggregationEngine:
         
         for fid in resolved_weights.positive_weight_active_criteria:
             bm = benchmark_map[fid]
-            col_name = getattr(bm, "column_name", fid)
+            
+            if not hasattr(bm, "column_name"):
+                raise ValueError("Normalisation artifact is from an older schema version missing 'column_name'. Please migrate the artifact or re-run normalisation.")
+                
+            col_name = bm.column_name
             
             if col_name not in df.columns:
                 raise ValueError(f"Required active column '{col_name}' for feature '{fid}' not found in normalisation data.")

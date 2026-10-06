@@ -15,8 +15,15 @@ class YamlScenarioProvider(ScenarioProvider):
         return [p.stem for p in self.scenarios_dir.glob("*.yaml")]
         
     def load_scenario(self, scenario_id: str) -> ScenarioSpec:
+        if "disabled" in scenario_id.lower() or scenario_id.endswith(".template"):
+            raise ValueError(f"Direct loading of disabled/template scenario '{scenario_id}' is rejected.")
+            
         file_path = self.scenarios_dir / f"{scenario_id}.yaml"
         if not file_path.exists():
+            # Check if they tried to load a disabled file that exists without .yaml
+            disabled_path = self.scenarios_dir / f"{scenario_id}.yaml.disabled"
+            if disabled_path.exists():
+                 raise ValueError(f"Scenario '{scenario_id}' is explicitly disabled.")
             raise FileNotFoundError(f"Scenario file not found: {file_path}")
             
         with open(file_path, "r", encoding="utf-8") as f:

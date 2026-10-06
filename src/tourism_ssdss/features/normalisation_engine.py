@@ -9,6 +9,7 @@ from tourism_ssdss.features.contracts import (
     NormalisedFeatureSet
 )
 from tourism_ssdss.knowledge.contracts import DerivationResult
+import uuid
 
 class NormalisationEngine:
     def process(
@@ -166,8 +167,10 @@ class NormalisationEngine:
             normalised_df=out_df,
             benchmarks=benchmarks,
             gate_report_ref=gate_report.gate_config_version,
+            normalisation_artifact_id=str(uuid.uuid4()),
             normalisation_config_version=normalisation_config_version,
             snapshot_id=derivation_result.snapshot_id,
+            business_category=getattr(derivation_result, "proposed_business_category", "Accommodation"), # Fallback for old tests
             rule_set_id=derivation_result.rule_set_id,
             rule_set_version=derivation_result.rule_set_version,
             feature_definition_version=derivation_result.feature_definition_version,

@@ -114,7 +114,7 @@ def sample_derivation_result():
     return DerivationResult(
         derived_features_df=df,
         feature_metadata={"feat_test": {"feature_id": "feat_test"}},
-        snapshot_id="snap1",
+        snapshot_id="snap1", proposed_business_category="Accommodation",
         source_schema_version="1",
         rule_set_id="rule1",
         rule_set_version="1",
@@ -174,7 +174,7 @@ def simple_derivation_result():
             "feat_a": {"feature_id": "f_a"},
             "feat_b": {"feature_id": "f_b"}
         },
-        snapshot_id="snap1",
+        snapshot_id="snap1", proposed_business_category="Accommodation",
         source_schema_version="1",
         rule_set_id="rule1",
         rule_set_version="1",

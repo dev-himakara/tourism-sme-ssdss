@@ -19,6 +19,15 @@ class MCDAService:
         # 1. Load scenario config
         scenario_spec = self.scenario_provider.load_scenario(scenario_id)
         
+        # Validate category compatibility
+        norm_cat = getattr(norm_set, "business_category", None)
+        if norm_cat is None:
+            # Fallback for old artifacts that didn't have business_category
+            norm_cat = "Accommodation" if "accommodation" in norm_set.rule_set_id.lower() else norm_set.rule_set_id
+            
+        if scenario_spec.proposed_business_category.lower() != norm_cat.lower():
+            raise ValueError(f"Category mismatch: Scenario proposes '{scenario_spec.proposed_business_category}' but norm artifact is for '{norm_cat}'.")
+            
         # 2. Resolve weights
         resolved_weights = self.weight_resolver.resolve(scenario_spec, norm_set)
         

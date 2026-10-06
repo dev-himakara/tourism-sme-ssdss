@@ -57,3 +57,15 @@ def test_missing_scenario_raises_error(tmp_path):
     provider = YamlScenarioProvider(tmp_path)
     with pytest.raises(FileNotFoundError):
         provider.load_scenario("non_existent")
+
+def test_direct_load_disabled_rejected(tmp_path):
+    # Create a disabled template
+    file_path = tmp_path / "attraction_focused_template.yaml.disabled"
+    file_path.write_text("status: draft")
+    
+    provider = YamlScenarioProvider(tmp_path)
+    with pytest.raises(ValueError, match="is explicitly disabled|is rejected"):
+        provider.load_scenario("attraction_focused_template")
+        
+    with pytest.raises(ValueError, match="is explicitly disabled|is rejected"):
+        provider.load_scenario("attraction_focused_template.yaml.disabled")

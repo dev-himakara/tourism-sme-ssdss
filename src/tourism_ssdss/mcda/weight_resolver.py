@@ -68,5 +68,5 @@ class WeightResolver:
             configured_weight_total=total_configured,
             active_weight_total=active_weight_total,
             weight_resolution_policy="renormalise_active",
-            normalisation_ref=norm_set.normalisation_config_version
+            normalisation_ref=norm_set.normalisation_artifact_id
         )

@@ -127,6 +127,7 @@ class CategoryFeatureDeriver:
             feature_metadata=feature_metadata,
             snapshot_id=quality_report.pipeline_run_id, # using pipeline_run_id as a proxy for snapshot_id based on contracts
             source_schema_version=load_result.schema_version,
+            proposed_business_category=rule_set.proposed_business_category,
             rule_set_id=rule_set.rule_set_id,
             rule_set_version=rule_set.version,
             provider_type=rule_set.provider_type,
