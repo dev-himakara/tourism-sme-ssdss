@@ -50,6 +50,7 @@ class NormalisationSpec:
 @dataclass(frozen=True)
 class NormalisationBenchmark:
     feature_id: str
+    column_name: str
     method: str
     benchmark_values: Dict[str, float]  # e.g., {'min': x, 'max': y} or {'mean': x, 'std': y}
     eligible_gn_count: int
@@ -65,8 +66,10 @@ class NormalisedFeatureSet:
     normalised_df: pd.DataFrame
     benchmarks: List[NormalisationBenchmark]
     gate_report_ref: str
+    normalisation_artifact_id: str
     normalisation_config_version: str
     snapshot_id: str
+    business_category: str
     rule_set_id: str
     rule_set_version: str
     feature_definition_version: str
