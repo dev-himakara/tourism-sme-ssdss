@@ -8,6 +8,12 @@ from pathlib import Path
 import pandas as pd
 from datetime import datetime
 
+if __package__:
+    from . import _bootstrap
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import _bootstrap
+
 from tourism_ssdss.data.contracts import LoadResult, QualityReport
 from tourism_ssdss.knowledge.yaml_rule_provider import YAMLRuleProvider
 from tourism_ssdss.features.service import FeatureDerivationService
@@ -29,16 +35,16 @@ def main():
     # In a real environment, we'd fetch the LoadResult and QualityReport from the repository
     # using args.snapshot_id. For demonstration in this script, we'll mock these if not available,
     # or just assume a simple CSV load if it exists in processed.
-    
+
     # Try to find a processed GN dataset
     gn_file = DATA_PROCESSED / "gn_master_dataset.csv"
     if not gn_file.exists():
         logger.error(f"Cannot find processed GN dataset at {gn_file}")
         sys.exit(1)
-        
+
     df = pd.read_csv(gn_file)
     load_result = LoadResult(df=df, source_file_path=str(gn_file), schema_version="1.0.0")
-    
+
     # Mocking a passing quality report for the snapshot
     quality_report = QualityReport(
         pipeline_run_id=args.snapshot_id,
@@ -58,7 +64,7 @@ def main():
         sys.exit(1)
 
     service = FeatureDerivationService(rule_provider=provider)
-    
+
     try:
         result = service.derive_features(
             business_category=args.business_category,
@@ -73,7 +79,7 @@ def main():
     # Save output
     out_file = OUTPUTS_DIR / f"features_{args.business_category.lower()}_{result.snapshot_id}.csv"
     result.derived_features_df.to_csv(out_file, index=False)
-    
+
     logger.info(f"Successfully derived {len(result.derived_features_df.columns) - 2} features for {len(result.derived_features_df)} GN divisions.")
     logger.info(f"Snapshot ID: {result.snapshot_id}")
     logger.info(f"Rule Set ID/Version: {result.rule_set_id} / {result.rule_set_version}")

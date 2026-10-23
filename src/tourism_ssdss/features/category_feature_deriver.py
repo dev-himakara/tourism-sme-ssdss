@@ -1,13 +1,12 @@
 """
 Generic feature derivation engine.
 """
-from typing import List, Dict, Any, Optional
+from typing import List, Optional
 from datetime import datetime
 import pandas as pd
-import yaml
 
 from tourism_ssdss.data.contracts import LoadResult, QualityReport
-from tourism_ssdss.knowledge.contracts import RuleSet, FeatureDefinition, DerivationResult
+from tourism_ssdss.knowledge.contracts import RuleSet, FeatureDefinition, DerivationResult, FeatureMetadata, RULE_SOURCE_SELECTORS
 from tourism_ssdss.knowledge.taxonomy_mapper import TaxonomyMapper, UnresolvedTaxonomyMappingError
 
 class FeatureDerivationError(Exception):
@@ -26,9 +25,9 @@ class CategoryFeatureDeriver:
         feature_definitions: List[FeatureDefinition],
         required_context_fields: Optional[List[str]] = None
     ) -> DerivationResult:
-        
+
         required_context_fields = required_context_fields or []
-        
+
         # 1. Quality Gate
         if quality_report.overall_status == "FAIL" and not self.allow_failed_quality:
             raise FeatureDerivationError(
@@ -39,35 +38,37 @@ class CategoryFeatureDeriver:
         # 2. Setup output Dataframe with identity columns and required context fields
         df = load_result.df
         identity_cols = ["gn_id", "ds_id"]
-        
+
         # Verify identity columns exist
         for col in identity_cols:
             if col not in df.columns:
                 raise FeatureDerivationError(f"Required identity column '{col}' missing in dataset.")
-                
+
         # Verify required context fields exist
         for col in required_context_fields:
             if col not in df.columns:
                 raise FeatureDerivationError(f"Required context field '{col}' missing from Data Layer LoadResult.")
-                
+
         # Include both identity columns and required context fields in out_df
         base_cols = identity_cols + required_context_fields
         out_df = df[base_cols].copy()
-        
-        feature_metadata = {}
+
+        feature_metadata: dict[str, FeatureMetadata] = {}
         warnings = []
-        
+        seen_features = set()
+
         # 3. Iterate over feature definitions and apply rules
         for fd in feature_definitions:
             if not fd.enabled:
                 continue
 
-            # Resolve the correct list of domain concepts from the rule set
-            source_labels = getattr(rule_set, fd.source_selector_type, [])
-            
-            # If no labels apply, we could skip or output NaN/0. We'll output 0 for aggregations
-            # But let's build the aggregation strictly.
-            
+            if fd.feature_id in seen_features or fd.output_column_name in out_df.columns:
+                raise FeatureDerivationError(f"Duplicate feature or reserved output column: '{fd.feature_id}' / '{fd.output_column_name}'.")
+            seen_features.add(fd.feature_id)
+            if fd.source_selector_type not in RULE_SOURCE_SELECTORS:
+                raise FeatureDerivationError(f"Feature '{fd.feature_id}' has unknown source selector '{fd.source_selector_type}'.")
+            source_labels = getattr(rule_set, fd.source_selector_type)
+
             resolved_cols = []
             # Normal aggregation
             for label in source_labels:
@@ -77,8 +78,8 @@ class CategoryFeatureDeriver:
                     if fd.aggregation_method == "passthrough":
                         col = self.taxonomy_mapper.resolve_passthrough(label, rule_set.rule_set_id)
                     else:
-                        raise e
-                        
+                        raise
+
                 if col not in df.columns:
                     raise FeatureDerivationError(f"Mapped column '{col}' missing from Data Layer LoadResult.")
                 resolved_cols.append(col)
@@ -100,11 +101,10 @@ class CategoryFeatureDeriver:
                 else:
                     out_df[fd.output_column_name] = df[resolved_cols].min(axis=1, skipna=True)
             elif fd.aggregation_method == "passthrough":
-                # If passthrough, we'll just sum them for now if multiple, or take the first.
                 if not resolved_cols:
                     out_df[fd.output_column_name] = None
                 else:
-                    # Typically passthrough implies 1:1 mapping, if they bundled it, we sum
+                    # Preserve the existing additive passthrough behaviour.
                     out_df[fd.output_column_name] = df[resolved_cols].sum(axis=1, skipna=True)
             else:
                 raise FeatureDerivationError(f"Unsupported aggregation method: {fd.aggregation_method}")
