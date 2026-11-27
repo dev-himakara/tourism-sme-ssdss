@@ -9,6 +9,7 @@ import pandas as pd
 from tourism_ssdss.exceptions import NormalisationError
 from tourism_ssdss.features.contracts import (
     GateReport, NormalisationSpec, NormalisationBenchmark, NormalisedFeatureSet,
+    ReadinessReport,
 )
 from tourism_ssdss.knowledge.contracts import DerivationResult
 
@@ -19,7 +20,7 @@ class NormalisationEngine:
     def process(
         self,
         derivation_result: DerivationResult,
-        gate_report: GateReport,
+        gate_report: GateReport | ReadinessReport,
         specs: List[NormalisationSpec],
         normalisation_config_version: str,
     ) -> NormalisedFeatureSet:
@@ -29,7 +30,13 @@ class NormalisationEngine:
                 raise NormalisationError(f"Duplicate normalisation spec for feature '{spec.feature_id}'.")
             spec_map[spec.feature_id] = spec
 
-        eligible_gn_ids = [result.gn_id for result in gate_report.results if result.passed]
+        if isinstance(gate_report, ReadinessReport):
+            eligible_gn_ids = gate_report.ready_gn_ids
+            report_ref = f"{gate_report.policy_id}:{gate_report.policy_version}"
+        else:
+            eligible_gn_ids = [result.gn_id for result in gate_report.results if result.passed]
+            report_ref = gate_report.gate_config_version
+
         if not eligible_gn_ids:
             raise NormalisationError("Eligible GN set is empty. Cannot compute normalisation benchmarks on zero rows.")
 
@@ -62,7 +69,7 @@ class NormalisationEngine:
         return NormalisedFeatureSet(
             normalised_df=out_df,
             benchmarks=benchmarks,
-            gate_report_ref=gate_report.gate_config_version,
+            gate_report_ref=report_ref,
             normalisation_artifact_id=str(uuid.uuid4()),
             normalisation_config_version=normalisation_config_version,
             snapshot_id=derivation_result.snapshot_id,

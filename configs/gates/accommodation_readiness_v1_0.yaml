@@ -1,0 +1,157 @@
+policy_id: "accommodation_readiness"
+version: "1.0.0"
+status: "active"
+proposed_business_category: "Accommodation"
+policy_type: "evidence_readiness"
+
+coverage_policy:
+  coverage_field: "data_quality_flag"
+  adequate_values:
+    - "PASSED_VALIDATION"
+  insufficient_values:
+    - "LIMITED_BUSINESS_COVERAGE"
+    - "LOW_COVERAGE"
+  missing_coverage_behavior: "insufficient_evidence"
+  unrecognized_coverage_behavior: "insufficient_evidence"
+
+checks:
+  # Pre-derivation raw evidence checks (derived from Accommodation rule set + active feature definitions)
+  - rule_id: "req_competitor_density_accommodation"
+    input_key: "business_density_Accommodation"
+    stage: "pre_derivation"
+    required: true
+    check_type: "finite_non_negative_float"
+    expected_unit: "businesses/km2"
+    requires_coverage: true
+
+  - rule_id: "req_complementary_count_food_beverage"
+    input_key: "business_count_Food_Beverage"
+    stage: "pre_derivation"
+    required: true
+    check_type: "non_negative_whole_number"
+    expected_unit: "businesses"
+    requires_coverage: true
+
+  - rule_id: "req_complementary_count_activity_tour"
+    input_key: "business_count_Activity_Tour"
+    stage: "pre_derivation"
+    required: true
+    check_type: "non_negative_whole_number"
+    expected_unit: "businesses"
+    requires_coverage: true
+
+  - rule_id: "req_complementary_count_retail_handicrafts"
+    input_key: "business_count_Retail_Handicrafts"
+    stage: "pre_derivation"
+    required: true
+    check_type: "non_negative_whole_number"
+    expected_unit: "businesses"
+    requires_coverage: true
+
+  - rule_id: "req_coastal_asset_distance"
+    input_key: "distance_to_nearest_Coastal_Asset_m"
+    stage: "pre_derivation"
+    required: true
+    check_type: "finite_non_negative_float"
+    expected_unit: "m"
+    requires_coverage: false
+
+  - rule_id: "req_nature_asset_distance"
+    input_key: "distance_to_nearest_Nature_Asset_m"
+    stage: "pre_derivation"
+    required: true
+    check_type: "finite_non_negative_float"
+    expected_unit: "m"
+    requires_coverage: false
+
+  - rule_id: "req_cultural_attraction_distance"
+    input_key: "distance_to_nearest_Cultural_Attraction_m"
+    stage: "pre_derivation"
+    required: true
+    check_type: "finite_non_negative_float"
+    expected_unit: "m"
+    requires_coverage: false
+
+  - rule_id: "req_coastal_asset_count_2km"
+    input_key: "count_Coastal_Asset_within_2km"
+    stage: "pre_derivation"
+    required: true
+    check_type: "non_negative_whole_number"
+    expected_unit: "POIs"
+    requires_coverage: false
+
+  - rule_id: "req_nature_asset_count_2km"
+    input_key: "count_Nature_Asset_within_2km"
+    stage: "pre_derivation"
+    required: true
+    check_type: "non_negative_whole_number"
+    expected_unit: "POIs"
+    requires_coverage: false
+
+  - rule_id: "req_cultural_attraction_count_2km"
+    input_key: "count_Cultural_Attraction_within_2km"
+    stage: "pre_derivation"
+    required: true
+    check_type: "non_negative_whole_number"
+    expected_unit: "POIs"
+    requires_coverage: false
+
+  - rule_id: "req_bus_station_distance"
+    input_key: "distance_to_bus_station_m"
+    stage: "pre_derivation"
+    required: true
+    check_type: "finite_non_negative_float"
+    expected_unit: "m"
+    requires_coverage: false
+
+  - rule_id: "req_main_road_distance"
+    input_key: "distance_to_main_road_m"
+    stage: "pre_derivation"
+    required: true
+    check_type: "finite_non_negative_float"
+    expected_unit: "m"
+    requires_coverage: false
+
+  - rule_id: "opt_railway_station_distance"
+    input_key: "distance_to_railway_station_m"
+    stage: "pre_derivation"
+    required: false
+    check_type: "finite_non_negative_float"
+    expected_unit: "m"
+    requires_coverage: false
+
+  # Post-derivation checks on active derived indicators
+  - rule_id: "post_direct_competitor_density"
+    input_key: "direct_competitor_density"
+    stage: "post_derivation"
+    required: true
+    check_type: "finite_non_negative_float"
+    requires_coverage: false
+
+  - rule_id: "post_complementary_business_count"
+    input_key: "complementary_business_count"
+    stage: "post_derivation"
+    required: true
+    check_type: "non_negative_whole_number"
+    requires_coverage: false
+
+  - rule_id: "post_relevant_attraction_distance_min"
+    input_key: "relevant_attraction_distance_min"
+    stage: "post_derivation"
+    required: true
+    check_type: "finite_non_negative_float"
+    requires_coverage: false
+
+  - rule_id: "post_relevant_attraction_count_2km"
+    input_key: "relevant_attraction_count_2km"
+    stage: "post_derivation"
+    required: true
+    check_type: "non_negative_whole_number"
+    requires_coverage: false
+
+  - rule_id: "post_accessibility_aggregate"
+    input_key: "accessibility_aggregate"
+    stage: "post_derivation"
+    required: true
+    check_type: "finite_non_negative_float"
+    requires_coverage: false

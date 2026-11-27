@@ -19,8 +19,7 @@ relevant_attraction_groups:
 applicable_accessibility_indicators:
   - "distance_to_bus_station_m"
   - "distance_to_main_road_m"
-applicable_constraint_indicators:
-  - "industrial_presence_flag"
+applicable_constraint_indicators: []
 explanation_labels:
   competitor_density: "Density of existing accommodation providers"
 notes: "Accommodation is treated as a single aggregated SME category by research design; sub-types (Hotel, Guesthouse, Homestay) are not distinguished in this DSS."

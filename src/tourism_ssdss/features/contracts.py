@@ -74,3 +74,89 @@ class NormalisedFeatureSet:
     rule_set_version: str
     feature_definition_version: str
     generation_timestamp: datetime
+
+
+class ReadinessStatus:
+    """Canonical evidence-readiness outcomes (distinct from site eligibility)."""
+    READY_FOR_SCORING = "READY_FOR_SCORING"
+    INSUFFICIENT_EVIDENCE = "INSUFFICIENT_EVIDENCE"
+    INVALID_INPUT = "INVALID_INPUT"
+
+
+@dataclass(frozen=True)
+class CoveragePolicy:
+    coverage_field: str
+    adequate_values: tuple[str, ...]
+    insufficient_values: tuple[str, ...]
+    missing_coverage_behavior: str = "insufficient_evidence"
+    unrecognized_coverage_behavior: str = "insufficient_evidence"
+
+
+@dataclass(frozen=True)
+class ReadinessCheckRule:
+    rule_id: str
+    input_key: str
+    stage: str  # "pre_derivation" or "post_derivation"
+    required: bool
+    check_type: str
+    expected_unit: Optional[str] = None
+    min_value: Optional[float] = None
+    max_value: Optional[float] = None
+    requires_coverage: bool = False
+    coverage_field: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class ReadinessPolicy:
+    policy_id: str
+    version: str
+    proposed_business_category: str
+    status: str
+    coverage_policy: Optional[CoveragePolicy]
+    checks: tuple[ReadinessCheckRule, ...]
+    source_path: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class ReadinessReason:
+    reason_code: str
+    status: str  # ReadinessStatus.INVALID_INPUT or ReadinessStatus.INSUFFICIENT_EVIDENCE
+    input_key: str
+    stage: str
+    message: str
+
+
+@dataclass(frozen=True)
+class GNReadinessResult:
+    gn_id: str
+    ds_id: str
+    status: str
+    reason_codes: tuple[str, ...]
+    affected_inputs: tuple[str, ...]
+    reasons: tuple[ReadinessReason, ...]
+    warnings: tuple[str, ...]
+    policy_id: str
+    policy_version: str
+    evaluated_at: datetime
+
+
+@dataclass
+class ReadinessReport:
+    total_gns: int
+    count_ready: int
+    count_insufficient_evidence: int
+    count_invalid_input: int
+    results: List[GNReadinessResult]
+    policy_id: str
+    policy_version: str
+    proposed_business_category: str
+    snapshot_id: str
+    generation_timestamp: datetime
+
+    @property
+    def ready_gn_ids(self) -> List[str]:
+        return [r.gn_id for r in self.results if r.status == ReadinessStatus.READY_FOR_SCORING]
+
+    @property
+    def withheld_results(self) -> List[GNReadinessResult]:
+        return [r for r in self.results if r.status != ReadinessStatus.READY_FOR_SCORING]
