@@ -197,7 +197,7 @@ def test_existing_artifact_classes_roundtrip(workflow_inputs, tmp_path):
 
 @pytest.mark.parametrize("runner", [
     "run_assessment.py", "run_feature_derivation.py", "run_eligibility_normalisation.py",
-    "run_mcda_aggregation.py", "verify_pipeline_config_alignment.py",
+    "run_mcda_aggregation.py", "run_suitability_workflow.py", "verify_pipeline_config_alignment.py",
 ])
 def test_runners_work_outside_repository_without_pythonpath(tmp_path, runner):
     import os
