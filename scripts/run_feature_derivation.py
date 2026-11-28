@@ -15,6 +15,7 @@ else:
     import _bootstrap
 
 from tourism_ssdss.data.contracts import LoadResult, QualityReport
+from tourism_ssdss.knowledge.ontology_rule_provider import OntologyRuleProvider
 from tourism_ssdss.knowledge.yaml_rule_provider import YAMLRuleProvider
 from tourism_ssdss.features.service import FeatureDerivationService
 from tourism_ssdss.utils.paths import DATA_PROCESSED, OUTPUTS_DIR
@@ -25,7 +26,7 @@ logger = get_logger("run_feature_derivation")
 def main():
     parser = argparse.ArgumentParser(description="Run category-specific feature derivation")
     parser.add_argument("--business-category", type=str, required=True, help="Target business category")
-    parser.add_argument("--rule-provider", type=str, default="yaml", choices=["yaml"], help="Rule provider type")
+    parser.add_argument("--rule-provider", type=str, default="ontology", choices=["yaml", "ontology"], help="Rule provider type")
     parser.add_argument("--rule-set-version", type=str, default=None, help="Specific version of rules to load")
     parser.add_argument("--snapshot-id", type=str, required=True, help="Snapshot/pipeline run ID of the GN dataset")
     args = parser.parse_args()
@@ -59,6 +60,8 @@ def main():
 
     if args.rule_provider == "yaml":
         provider = YAMLRuleProvider()
+    elif args.rule_provider == "ontology":
+        provider = OntologyRuleProvider()
     else:
         logger.error(f"Unsupported provider: {args.rule_provider}")
         sys.exit(1)

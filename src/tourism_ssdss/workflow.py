@@ -22,9 +22,14 @@ from tourism_ssdss.features.contracts import (
 )
 from tourism_ssdss.features.eligibility_normalisation_service import EligibilityAndNormalisationService
 from tourism_ssdss.features.service import FeatureDerivationService
-from tourism_ssdss.knowledge.contracts import DerivationResult
+from tourism_ssdss.knowledge.contracts import DerivationResult, RuleProvider
+from tourism_ssdss.knowledge.ontology_rule_provider import OntologyRuleProvider
+from tourism_ssdss.knowledge.yaml_rule_provider import YAMLRuleProvider
+from tourism_ssdss.mcda.aggregation_engine import WeightedSumAggregationEngine
 from tourism_ssdss.mcda.contracts import AggregationResult
 from tourism_ssdss.mcda.service import MCDAService
+from tourism_ssdss.mcda.weight_resolver import WeightResolver
+from tourism_ssdss.mcda.yaml_provider import YamlScenarioProvider
 from tourism_ssdss.utils.paths import CONFIGS_DIR, DATA_PROCESSED, DATA_SNAPSHOTS, PROJECT_ROOT
 
 
@@ -96,6 +101,36 @@ class AssessmentService:
 
 class SuitabilityWorkflow:
     """Compose injectable services for scripts, notebooks, and future interfaces."""
+
+    @classmethod
+    def create_default(
+        cls,
+        rule_provider: str | RuleProvider = "ontology",
+        *,
+        scenarios_dir: Optional[Path] = None,
+        feature_definitions_path: Optional[Path] = None,
+    ) -> "SuitabilityWorkflow":
+        """Build a standard workflow wired with the ontology (default) or YAML rule provider."""
+        if isinstance(rule_provider, str):
+            key = rule_provider.strip().lower()
+            if key == "ontology":
+                provider: RuleProvider = OntologyRuleProvider()
+            elif key == "yaml":
+                provider = YAMLRuleProvider()
+            else:
+                raise ValueError(f"Unsupported rule_provider '{rule_provider}'. Expected 'ontology' or 'yaml'.")
+        else:
+            provider = rule_provider
+
+        return cls(
+            FeatureDerivationService(provider, feature_definitions_path=feature_definitions_path),
+            EligibilityAndNormalisationService(feature_definitions_path=feature_definitions_path),
+            MCDAService(
+                YamlScenarioProvider(scenarios_dir or (CONFIGS_DIR / "scenarios")),
+                WeightResolver(),
+                WeightedSumAggregationEngine(),
+            ),
+        )
 
     def __init__(
         self,

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from tourism_ssdss.data.contracts import LoadResult, QualityReport
 from tourism_ssdss.knowledge.contracts import RuleProvider, FeatureDefinition, DerivationResult
+from tourism_ssdss.knowledge.ontology_rule_provider import OntologyRuleProvider
 from tourism_ssdss.knowledge.taxonomy_mapper import TaxonomyMapper
 from tourism_ssdss.features.category_feature_deriver import CategoryFeatureDeriver
 from tourism_ssdss.features.config import load_feature_configuration
@@ -14,13 +15,13 @@ from tourism_ssdss.utils.paths import CONFIGS_DIR
 class FeatureDerivationService:
     def __init__(
         self,
-        rule_provider: RuleProvider,
+        rule_provider: Optional[RuleProvider] = None,
         taxonomy_mapper: Optional[TaxonomyMapper] = None,
         feature_definitions_path: Optional[Path] = None,
         *,
         deriver: Optional[CategoryFeatureDeriver] = None,
     ):
-        self.rule_provider = rule_provider
+        self.rule_provider = rule_provider if rule_provider is not None else OntologyRuleProvider()
         self.taxonomy_mapper = taxonomy_mapper or TaxonomyMapper()
         self.feature_definitions_path = feature_definitions_path or (CONFIGS_DIR / "features" / "category_indicator_definitions.yaml")
         self.deriver = deriver if deriver is not None else CategoryFeatureDeriver(
