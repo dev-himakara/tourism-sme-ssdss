@@ -86,19 +86,41 @@ def main():
         else:
             repo = SnapshotRepository()
             latest_id = repo.get_latest_snapshot_id()
-            if latest_id is None:
-                logger.error("No snapshots found and no --dataset-path provided.")
-                sys.exit(1)
-            result = workflow.evaluate_snapshot(
-                repo,
-                latest_id,
-                business_category=args.business_category,
-                gate_config_file_name=args.gate_config,
-                scenario_id=args.scenario_id,
-                rule_set_version=args.rule_set_version,
-                run_id=args.run_id,
-            )
-            snap_id = latest_id
+            if latest_id is not None:
+                result = workflow.evaluate_snapshot(
+                    repo,
+                    latest_id,
+                    business_category=args.business_category,
+                    gate_config_file_name=args.gate_config,
+                    scenario_id=args.scenario_id,
+                    rule_set_version=args.rule_set_version,
+                    run_id=args.run_id,
+                )
+                snap_id = latest_id
+            else:
+                default_dataset = DATA_DIR / "processed" / "gn_master_dataset" / "gn_master_dataset.csv"
+                if default_dataset.exists():
+                    logger.info(
+                        f"No snapshots found in data/snapshots; falling back to default master dataset: {default_dataset}"
+                    )
+                    load_result = load_gn_master_dataset(default_dataset)
+                    _, quality = validate_gn_dataset(load_result)
+                    result = workflow.evaluate(
+                        load_result,
+                        quality,
+                        business_category=args.business_category,
+                        gate_config_file_name=args.gate_config,
+                        scenario_id=args.scenario_id,
+                        rule_set_version=args.rule_set_version,
+                        run_id=args.run_id,
+                    )
+                    snap_id = quality.pipeline_run_id
+                else:
+                    logger.error(
+                        f"No snapshots found in data/snapshots and default dataset not found at {default_dataset}. "
+                        "Please provide --dataset-path or --snapshot-id."
+                    )
+                    sys.exit(1)
     except Exception as exc:
         logger.error(f"SuitabilityWorkflow failed: {exc}")
         sys.exit(1)
