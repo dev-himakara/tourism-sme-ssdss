@@ -1924,7 +1924,7 @@
     </SubDataPropertyOf>
     <SubDataPropertyOf>
         <DataProperty IRI="#hasRuleIdentifier"/>
-        <DataProperty abbreviatedIRI="owl:topDataProperty"/>
+        <DataProperty IRI="#hasIdentifier"/>
     </SubDataPropertyOf>
     <SubDataPropertyOf>
         <DataProperty IRI="#hasRunIdentifier"/>
@@ -2221,6 +2221,36 @@
     </DataPropertyRange>
     <AnnotationAssertion>
         <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#AccessibilityAssessment</IRI>
+        <Literal>An assessment of how easily a location can be reached using available transport infrastructure.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#AccessibilityStatus</IRI>
+        <Literal>A named outcome describing the assessed accessibility of a location.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#AccessibilityThreshold</IRI>
+        <Literal>A cutoff and comparison rule used to evaluate an accessibility measure.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#AgglomerationStatus</IRI>
+        <Literal>A named outcome describing the assessed clustering of businesses.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#Assessment</IRI>
+        <Literal>A record of the evaluation of a geographic area.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#AssessmentStatus</IRI>
+        <Literal>A named outcome for an aspect of an assessment.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
         <IRI>#BusStation</IRI>
         <Literal>A designated structure or facility where city or intercity buses stop to pick up and drop off passengers.</Literal>
     </AnnotationAssertion>
@@ -2231,8 +2261,58 @@
     </AnnotationAssertion>
     <AnnotationAssertion>
         <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#CategorySpecificAssessment</IRI>
+        <Literal>An assessment carried out for a specified business category.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#CompetitionRelationship</IRI>
+        <Literal>A record of how two business categories compete with or complement one another.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#CompetitorSaturationStatus</IRI>
+        <Literal>A named outcome indicating whether the assessed market is saturated with competitors</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#ComplementaryRelationship</IRI>
+        <Literal>A relationship in which one business category offers goods or services that complement another.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
         <IRI>#DSDivision</IRI>
         <Literal>A third-level administrative subdivision in Sri Lanka that sits below a district and above Grama Niladhari (GN) divisions.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#DatasetVersion</IRI>
+        <Literal>An identifiable version of a dataset used as a source for observations.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#DestinationType</IRI>
+        <Literal>Tourism destination types are classifications of physical places that attract visitors, grouped by their primary features, scale, or travel purpose.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#DirectCompetitionRelationship</IRI>
+        <Literal>A relationship between business categories that compete directly for similar customer needs.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#DistanceBand</IRI>
+        <Literal>A defined distance range used to group or count features around a location.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#EligibilityStatus</IRI>
+        <Literal>A named outcome indicating whether the eligibility conditions considered by the assessment were met.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#Explanation</IRI>
+        <Literal>A record that describes why a viability assessment produced its result.</Literal>
     </AnnotationAssertion>
     <AnnotationAssertion>
         <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
@@ -2241,13 +2321,53 @@
     </AnnotationAssertion>
     <AnnotationAssertion>
         <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#GNDivisionAssessment</IRI>
+        <Literal>An assessment of a Grama Niladhari division.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#IndirectCompetitionRelationship</IRI>
+        <Literal>A relationship in which businesses with different offerings compete for some of the same customers or spending.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
         <IRI>#MainRoad</IRI>
         <Literal>A major, heavily trafficked road that connects towns, cities, or key parts of a locality and visually marked in Google Maps or Open Street map.</Literal>
     </AnnotationAssertion>
     <AnnotationAssertion>
         <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#MarketBalanceStatus</IRI>
+        <Literal>A named outcome describing the assessed balance between competitive and complementary business activity.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#MarketStructureAssessment</IRI>
+        <Literal>An assessment of the business environment for a proposed category, including clustering, competition, and market balance.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#MarketStructureRule</IRI>
+        <Literal>A rule used to interpret evidence about the business environment.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#MeasureType</IRI>
+        <Literal>A category that identifies what a spatial observation measures.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#ModelRun</IRI>
+        <Literal>A record of one execution of the DSS model.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
         <IRI>#ObservedBusiness</IRI>
         <Literal>An existing tourism sme business in a Grama Niladhari division of the selected Divisional Secretariat division.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#POIGroup</IRI>
+        <Literal>A group of points of interest with similar characteristics.</Literal>
     </AnnotationAssertion>
     <AnnotationAssertion>
         <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
@@ -2261,6 +2381,11 @@
     </AnnotationAssertion>
     <AnnotationAssertion>
         <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#RuleDefinition</IRI>
+        <Literal>A named rule that can be applied in an assessment.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
         <IRI>#SpatialDivision</IRI>
         <Literal>Includes the official adminstrative boundaries defined in Sri Lanka.</Literal>
     </AnnotationAssertion>
@@ -2268,6 +2393,26 @@
         <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
         <IRI>#SpatialFeature</IRI>
         <Literal>A digital or geometric representation of a real-world object, place, or phenomenon that has an identifiable location or shape on Earth (or within a coordinate system).</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#SpatialMeasureObservation</IRI>
+        <Literal>A record of a measured or calculated value for a spatial feature.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#TourismLocationAssessment</IRI>
+        <Literal>An assessment of a location based on its tourism-related characteristics.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#TourismLocationRule</IRI>
+        <Literal>A rule used to interpret evidence about the tourism characteristics of a location.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#TourismLocationStatus</IRI>
+        <Literal>A named outcome describing the assessed tourism characteristics of a location.</Literal>
     </AnnotationAssertion>
     <AnnotationAssertion>
         <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
@@ -2291,12 +2436,177 @@
     </AnnotationAssertion>
     <AnnotationAssertion>
         <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#ViabilityAssessment</IRI>
+        <Literal>An overall assessment of a GN division’s suitability for a proposed tourism business category.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#ViabilityFactor</IRI>
+        <Literal>A specific factor identified as contributing to an individual viability assessment.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#ViabilityFactorType</IRI>
+        <Literal>A reusable category for grouping similar viability factors across assessments.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#ViabilityTier</IRI>
+        <Literal>A category used to describe the overall suitability level assigned by a viability assessment.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasAssessmentDate</IRI>
+        <Literal>Records the date associated with an assessment.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasCalculationMethod</IRI>
+        <Literal>Describes how the value of a spatial observation was calculated.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasComparisonOperator</IRI>
+        <Literal>Records the operator used to compare an observed value with an accessibility threshold.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasConfidenceLevel</IRI>
+        <Literal>Records the degree of confidence assigned to a stated business-category relationship.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasContributionDirection</IRI>
+        <Literal>Records whether a viability factor contributes favourably or unfavourably to the result.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasDatasetReleaseDate</IRI>
+        <Literal>Records the release date of a dataset version.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasDatasetVersionIdentifier</IRI>
+        <Literal>Records the identifier assigned to a specific dataset version.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasDateTime</IRI>
+        <Literal>Records a date or time associated with an item, as specified by the property used.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasExplanationText</IRI>
+        <Literal>Records the text explaining a viability assessment result.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasFeatureIdentifier</IRI>
+        <Literal>Records the identifier used to refer to a transport feature in the DSS.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasIdentifier</IRI>
+        <Literal>Records an identifier assigned to an item.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasJustification</IRI>
+        <Literal>Records why a business-category relationship was asserted.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasNumericValue</IRI>
+        <Literal>Records the numerical result of a spatial observation.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasPointGenerationMethod</IRI>
+        <Literal>Records how a representative point was generated.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasRank</IRI>
+        <Literal>Records the position of a viability assessment in the ranking used for comparison.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasReferenceDate</IRI>
+        <Literal>Records the date to which a spatial observation refers.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasRelationshipIdentifier</IRI>
+        <Literal>Records the identifier assigned to a business-category relationship.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasRoadClass</IRI>
+        <Literal>Records the classification assigned to a road.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasRoadReference</IRI>
+        <Literal>Records the route number or other reference code for a road.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasRuleDescription</IRI>
+        <Literal>Describes the condition or decision represented by a rule.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasRuleIdentifier</IRI>
+        <Literal>Records the identifier assigned to a rule.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasRunIdentifier</IRI>
+        <Literal>Records the identifier assigned to a model run.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasRunTime</IRI>
+        <Literal>Records when the model run was executed.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasSourceDatasetVersionLabel</IRI>
+        <Literal>Records the version label of the source dataset used for a spatial observation.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasSourceFeatureIdentifier</IRI>
+        <Literal>Records the identifier of a transport feature in its source dataset.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasSuitabilityScore</IRI>
+        <Literal>Records the numerical suitability score produced by a viability assessment.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasThresholdUnit</IRI>
+        <Literal>Records the unit in which an accessibility threshold is expressed.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasThresholdValue</IRI>
+        <Literal>Records the numerical cutoff used in an accessibility comparison.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#hasUnit</IRI>
+        <Literal>Records the unit of the numerical value in a spatial observation.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
         <IRI>#transportFeaturelocatedInGNDivision</IRI>
         <Literal>Given transport node or transport link is located in a specific GN division.</Literal>
     </AnnotationAssertion>
     <AnnotationAssertion>
         <AnnotationProperty abbreviatedIRI="rdfs:label"/>
-        <AnonymousIndividual nodeID="_:genid2147483679"/>
+        <AnonymousIndividual nodeID="_:genid2147483648"/>
         <Literal datatypeIRI="http://www.w3.org/2000/01/rdf-schema#Literal">Test GN Division C</Literal>
     </AnnotationAssertion>
     <AnnotationPropertyRange>

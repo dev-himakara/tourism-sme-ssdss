@@ -4,8 +4,10 @@ No calculations live here. Legacy snapshot contents and downstream IDs are
 preserved; behaviour corrections can be introduced independently.
 """
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
+import uuid
 
 import pandas as pd
 import yaml
@@ -16,6 +18,8 @@ from tourism_ssdss.data.contracts import LoadResult, QualityReport, SnapshotMani
 from tourism_ssdss.data.loader import load_gn_master_dataset
 from tourism_ssdss.data.repository import SnapshotRepository
 from tourism_ssdss.data.validator import validate_gn_dataset
+from tourism_ssdss.export.adapter import EvaluationExportContext
+from tourism_ssdss.export.turtle_writer import export_tsvo_results
 from tourism_ssdss.features.category_feature_deriver import FeatureDerivationError
 from tourism_ssdss.features.contracts import (
     GateReport, NormalisedFeatureSet, ReadinessReport, ReadinessStatus,
@@ -49,6 +53,7 @@ class ProcessingResult:
     aggregation_result: Optional[AggregationResult]
     readiness_report: Optional[ReadinessReport] = None
     assessment_output: Optional[pd.DataFrame] = None
+    export_context: Optional[EvaluationExportContext] = None
 
 
 class AssessmentService:
@@ -150,6 +155,11 @@ class SuitabilityWorkflow:
         business_category: str, gate_config_file_name: Optional[str] = None,
         scenario_id: str = "baseline_equal_weight_v2",
         rule_set_version: str | None = None,
+        *,
+        run_id: Optional[str] = None,
+        dataset_version_id: Optional[str] = None,
+        export_ttl_path: Optional[str | Path] = None,
+        overwrite_export: bool = False,
     ) -> ProcessingResult:
         if gate_config_file_name is not None and self._is_legacy_gate_file(gate_config_file_name):
             derivation = self.feature_service.derive_features(
@@ -166,6 +176,10 @@ class SuitabilityWorkflow:
                 "Explicitly set allow_failed_quality=True to override."
             )
 
+        run_timestamp = datetime.now(timezone.utc)
+        resolved_run_id = run_id or f"run_{run_timestamp.strftime('%Y%m%dT%H%M%SZ')}_{uuid.uuid4().hex[:8]}"
+        resolved_dataset_id = dataset_version_id or quality_report.pipeline_run_id
+
         rule_set = self.feature_service.rule_provider.resolve_rules(
             business_category, rule_set_version=rule_set_version,
         )
@@ -181,17 +195,26 @@ class SuitabilityWorkflow:
 
         if not pre_ready_ids:
             readiness_report = self.eligibility_service.readiness_evaluator.build_report(
-                policy, pre_results, snapshot_id=quality_report.pipeline_run_id,
+                policy, pre_results, snapshot_id=resolved_dataset_id,
             )
             output_df = self._build_assessment_output(readiness_report, None)
-            return ProcessingResult(
+            export_ctx = self._build_export_context(
+                resolved_run_id, run_timestamp, resolved_dataset_id,
+                rule_set.proposed_business_category, rule_set.rule_set_iri,
+                scenario_id, None,
+            )
+            result = ProcessingResult(
                 derivation_result=None,
                 gate_report=None,
                 normalised_features=None,
                 aggregation_result=None,
                 readiness_report=readiness_report,
                 assessment_output=output_df,
+                export_context=export_ctx,
             )
+            if export_ttl_path is not None:
+                export_tsvo_results(result, export_ttl_path, overwrite=overwrite_export)
+            return result
 
         ready_df = load_result.df[load_result.df["gn_id"].isin(pre_ready_ids)].copy()
         ready_load = LoadResult(
@@ -209,26 +232,44 @@ class SuitabilityWorkflow:
         )
         if readiness_report.count_ready == 0:
             output_df = self._build_assessment_output(readiness_report, None)
-            return ProcessingResult(
+            export_ctx = self._build_export_context(
+                resolved_run_id, run_timestamp, resolved_dataset_id,
+                rule_set.proposed_business_category, rule_set.rule_set_iri,
+                scenario_id, None,
+            )
+            result = ProcessingResult(
                 derivation_result=derivation,
                 gate_report=None,
                 normalised_features=None,
                 aggregation_result=None,
                 readiness_report=readiness_report,
                 assessment_output=output_df,
+                export_context=export_ctx,
             )
+            if export_ttl_path is not None:
+                export_tsvo_results(result, export_ttl_path, overwrite=overwrite_export)
+            return result
 
         normalised = self.eligibility_service.normalise_ready(derivation, readiness_report)
         aggregation = self.mcda_service.evaluate_scenario(scenario_id, normalised)
         output_df = self._build_assessment_output(readiness_report, aggregation)
-        return ProcessingResult(
+        export_ctx = self._build_export_context(
+            resolved_run_id, run_timestamp, resolved_dataset_id,
+            rule_set.proposed_business_category, rule_set.rule_set_iri,
+            scenario_id, aggregation.scenario_version,
+        )
+        result = ProcessingResult(
             derivation_result=derivation,
             gate_report=None,
             normalised_features=normalised,
             aggregation_result=aggregation,
             readiness_report=readiness_report,
             assessment_output=output_df,
+            export_context=export_ctx,
         )
+        if export_ttl_path is not None:
+            export_tsvo_results(result, export_ttl_path, overwrite=overwrite_export)
+        return result
 
     def evaluate_snapshot(
         self, repository: SnapshotRepository, snapshot_id: str,
@@ -236,11 +277,17 @@ class SuitabilityWorkflow:
         scenario_id: str = "baseline_equal_weight_v2",
         rule_set_version: str | None = None,
         snapshot_policy_path: str | Path | None = None,
+        *,
+        run_id: Optional[str] = None,
+        export_ttl_path: Optional[str | Path] = None,
+        overwrite_export: bool = False,
     ) -> ProcessingResult:
         df, manifest, quality = repository.load_snapshot(snapshot_id, snapshot_policy_path)
         load_result = LoadResult(df, manifest.source_file_path, manifest.schema_version)
         return self.evaluate(
-            load_result, quality, business_category, gate_config_file_name, scenario_id, rule_set_version
+            load_result, quality, business_category, gate_config_file_name, scenario_id, rule_set_version,
+            run_id=run_id, dataset_version_id=snapshot_id,
+            export_ttl_path=export_ttl_path, overwrite_export=overwrite_export,
         )
 
     def run(
@@ -252,8 +299,39 @@ class SuitabilityWorkflow:
         processing = self.evaluate(
             assessment.load_result, assessment.quality_report, business_category,
             gate_config_file_name, scenario_id, rule_set_version,
+            dataset_version_id=assessment.manifest.snapshot_id,
         )
         return assessment, processing
+
+    def _build_export_context(
+        self,
+        run_id: str,
+        run_timestamp: datetime,
+        dataset_version_id: str,
+        business_category: str,
+        rule_set_iri: Optional[str],
+        scenario_id: str,
+        scenario_version: Optional[str],
+    ) -> EvaluationExportContext:
+        resolved_version = scenario_version
+        if resolved_version is None:
+            provider = getattr(self.mcda_service, "scenario_provider", None)
+            if provider is not None:
+                try:
+                    spec = provider.load_scenario(scenario_id)
+                    if isinstance(getattr(spec, "version", None), str):
+                        resolved_version = spec.version
+                except Exception:
+                    pass
+        return EvaluationExportContext(
+            run_id=run_id,
+            run_timestamp=run_timestamp,
+            dataset_version_id=dataset_version_id,
+            business_category=business_category,
+            rule_set_iri=rule_set_iri,
+            scenario_id=scenario_id,
+            scenario_version=resolved_version or "",
+        )
 
     def _is_legacy_gate_file(self, config_file_name: str) -> bool:
         path = self.eligibility_service.gate_config_provider.gates_dir / config_file_name

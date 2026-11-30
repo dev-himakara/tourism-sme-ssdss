@@ -45,6 +45,7 @@ class RuleSet:
     provider_type: str = "unknown"
     effective_from: Optional[str] = None
     effective_to: Optional[str] = None
+    rule_set_iri: Optional[str] = None
 
 class RuleNotFoundError(Exception):
     pass
