@@ -1,6 +1,6 @@
 gate_config_id: "accommodation_gates"
 version: "0.1.0"
-status: "draft"
+status: "deprecated"
 proposed_business_category: "Accommodation"
 rules:
   - rule_id: "exclude_industrial_zone"
@@ -9,4 +9,4 @@ rules:
     threshold: false
     severity: "hard_exclude"
     message: "GN division has industrial presence incompatible with {category}"
-notes: "Provisional thresholds pending literature/expert validation."
+notes: "Deprecated prototype gate retained only for historical/legacy regression fixtures. Replaced by accommodation_readiness_v1_0.yaml."

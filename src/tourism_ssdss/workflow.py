@@ -1,0 +1,299 @@
+"""Reusable coordination of existing assessment and model stages.
+
+No calculations live here. Legacy snapshot contents and downstream IDs are
+preserved; behaviour corrections can be introduced independently.
+"""
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Optional
+
+import pandas as pd
+import yaml
+
+from tourism_ssdss.data.config import load_yaml_config
+from tourism_ssdss.data.config_alignment import assert_no_spatial_drift, ConfigurationDriftError
+from tourism_ssdss.data.contracts import LoadResult, QualityReport, SnapshotManifest
+from tourism_ssdss.data.loader import load_gn_master_dataset
+from tourism_ssdss.data.repository import SnapshotRepository
+from tourism_ssdss.data.validator import validate_gn_dataset
+from tourism_ssdss.features.category_feature_deriver import FeatureDerivationError
+from tourism_ssdss.features.contracts import (
+    GateReport, NormalisedFeatureSet, ReadinessReport, ReadinessStatus,
+)
+from tourism_ssdss.features.eligibility_normalisation_service import EligibilityAndNormalisationService
+from tourism_ssdss.features.service import FeatureDerivationService
+from tourism_ssdss.knowledge.contracts import DerivationResult, RuleProvider
+from tourism_ssdss.knowledge.ontology_rule_provider import OntologyRuleProvider
+from tourism_ssdss.knowledge.yaml_rule_provider import YAMLRuleProvider
+from tourism_ssdss.mcda.aggregation_engine import WeightedSumAggregationEngine
+from tourism_ssdss.mcda.contracts import AggregationResult
+from tourism_ssdss.mcda.service import MCDAService
+from tourism_ssdss.mcda.weight_resolver import WeightResolver
+from tourism_ssdss.mcda.yaml_provider import YamlScenarioProvider
+from tourism_ssdss.utils.paths import CONFIGS_DIR, DATA_PROCESSED, DATA_SNAPSHOTS, PROJECT_ROOT
+
+
+@dataclass
+class AssessmentResult:
+    load_result: LoadResult
+    validated_df: pd.DataFrame
+    quality_report: QualityReport
+    manifest: SnapshotManifest
+
+
+@dataclass
+class ProcessingResult:
+    derivation_result: Optional[DerivationResult]
+    gate_report: Optional[GateReport]
+    normalised_features: Optional[NormalisedFeatureSet]
+    aggregation_result: Optional[AggregationResult]
+    readiness_report: Optional[ReadinessReport] = None
+    assessment_output: Optional[pd.DataFrame] = None
+
+
+class AssessmentService:
+    def __init__(self, repository: SnapshotRepository | None = None):
+        self.repository = repository
+
+    def assess(
+        self,
+        pipeline_config_path: str | Path | None = None,
+        dataset_path: str | Path | None = None,
+        schema_config_path: str | Path | None = None,
+        validation_rules_path: str | Path | None = None,
+        snapshot_policy_path: str | Path | None = None,
+        dss_config_path: str | Path | None = None,
+        snapshots_dir: str | Path | None = None,
+    ) -> AssessmentResult:
+        dss_config = Path(dss_config_path) if dss_config_path else PROJECT_ROOT / "config" / "settings.yaml"
+        if pipeline_config_path:
+            assert_no_spatial_drift(pipeline_config_path=pipeline_config_path, dss_config_path=dss_config)
+        elif dss_config.exists():
+            if (load_yaml_config(dss_config) or {}).get("drift_check_required_before_assessment_run", False):
+                raise ConfigurationDriftError(
+                    f"Drift check is mandatory per {dss_config.name} (drift_check_required_before_assessment_run: true), "
+                    "but no upstream pipeline configuration path was provided via --pipeline-config."
+                )
+
+        dataset = Path(dataset_path) if dataset_path else DATA_PROCESSED / "gn_master_dataset" / "gn_master_dataset.csv"
+        schema = Path(schema_config_path) if schema_config_path else CONFIGS_DIR / "data" / "schema.yaml"
+        rules = Path(validation_rules_path) if validation_rules_path else CONFIGS_DIR / "data" / "validation_rules.yaml"
+        policy = Path(snapshot_policy_path) if snapshot_policy_path else CONFIGS_DIR / "data" / "snapshot_policy.yaml"
+        if self.repository is not None and snapshots_dir is not None:
+            raise ValueError("Supply either an assessment repository or snapshots_dir, not both.")
+        repository = self.repository if self.repository is not None else SnapshotRepository(
+            Path(snapshots_dir) if snapshots_dir else DATA_SNAPSHOTS
+        )
+        load_result = load_gn_master_dataset(dataset, schema)
+        validated_df, quality = validate_gn_dataset(load_result, rules, schema)
+        # Preserve existing snapshot data; expose validated_df separately for callers.
+        manifest = repository.create_snapshot(
+            load_result=load_result,
+            quality_report=quality,
+            snapshot_policy_path=policy,
+            pipeline_config_path=pipeline_config_path,
+            pipeline_config_alignment_status="matched" if pipeline_config_path else "not_checked",
+            schema_config_path=schema,
+            dss_config_path=dss_config,
+        )
+        return AssessmentResult(load_result, validated_df, quality, manifest)
+
+
+class SuitabilityWorkflow:
+    """Compose injectable services for scripts, notebooks, and future interfaces."""
+
+    @classmethod
+    def create_default(
+        cls,
+        rule_provider: str | RuleProvider = "ontology",
+        *,
+        scenarios_dir: Optional[Path] = None,
+        feature_definitions_path: Optional[Path] = None,
+    ) -> "SuitabilityWorkflow":
+        """Build a standard workflow wired with the ontology (default) or YAML rule provider."""
+        if isinstance(rule_provider, str):
+            key = rule_provider.strip().lower()
+            if key == "ontology":
+                provider: RuleProvider = OntologyRuleProvider()
+            elif key == "yaml":
+                provider = YAMLRuleProvider()
+            else:
+                raise ValueError(f"Unsupported rule_provider '{rule_provider}'. Expected 'ontology' or 'yaml'.")
+        else:
+            provider = rule_provider
+
+        return cls(
+            FeatureDerivationService(provider, feature_definitions_path=feature_definitions_path),
+            EligibilityAndNormalisationService(feature_definitions_path=feature_definitions_path),
+            MCDAService(
+                YamlScenarioProvider(scenarios_dir or (CONFIGS_DIR / "scenarios")),
+                WeightResolver(),
+                WeightedSumAggregationEngine(),
+            ),
+        )
+
+    def __init__(
+        self,
+        feature_service: FeatureDerivationService,
+        eligibility_service: EligibilityAndNormalisationService,
+        mcda_service: MCDAService,
+        *,
+        assessment_service: AssessmentService | None = None,
+    ):
+        self.feature_service = feature_service
+        self.eligibility_service = eligibility_service
+        self.mcda_service = mcda_service
+        self.assessment_service = assessment_service if assessment_service is not None else AssessmentService()
+
+    def evaluate(
+        self, load_result: LoadResult, quality_report: QualityReport,
+        business_category: str, gate_config_file_name: Optional[str] = None,
+        scenario_id: str = "baseline_equal_weight_v2",
+        rule_set_version: str | None = None,
+    ) -> ProcessingResult:
+        if gate_config_file_name is not None and self._is_legacy_gate_file(gate_config_file_name):
+            derivation = self.feature_service.derive_features(
+                business_category=business_category, load_result=load_result,
+                quality_report=quality_report, rule_set_version=rule_set_version,
+            )
+            gates, normalised = self.eligibility_service.run_pipeline(derivation, gate_config_file_name)
+            aggregation = self.mcda_service.evaluate_scenario(scenario_id, normalised)
+            return ProcessingResult(derivation, gates, normalised, aggregation)
+
+        if quality_report.overall_status == "FAIL" and not self.feature_service.deriver.allow_failed_quality:
+            raise FeatureDerivationError(
+                "Cannot derive features: QualityReport has overall_status='FAIL'. "
+                "Explicitly set allow_failed_quality=True to override."
+            )
+
+        rule_set = self.feature_service.rule_provider.resolve_rules(
+            business_category, rule_set_version=rule_set_version,
+        )
+        policy = self.eligibility_service.gate_config_provider.resolve_readiness_policy(
+            business_category,
+            gate_config_file_name,
+            feature_definitions_path=self.feature_service.feature_definitions_path,
+            rule_set=rule_set,
+        )
+
+        pre_results = self.eligibility_service.evaluate_pre_derivation_readiness(load_result, policy)
+        pre_ready_ids = [r.gn_id for r in pre_results if r.status == ReadinessStatus.READY_FOR_SCORING]
+
+        if not pre_ready_ids:
+            readiness_report = self.eligibility_service.readiness_evaluator.build_report(
+                policy, pre_results, snapshot_id=quality_report.pipeline_run_id,
+            )
+            output_df = self._build_assessment_output(readiness_report, None)
+            return ProcessingResult(
+                derivation_result=None,
+                gate_report=None,
+                normalised_features=None,
+                aggregation_result=None,
+                readiness_report=readiness_report,
+                assessment_output=output_df,
+            )
+
+        ready_df = load_result.df[load_result.df["gn_id"].isin(pre_ready_ids)].copy()
+        ready_load = LoadResult(
+            df=ready_df,
+            source_file_path=load_result.source_file_path,
+            schema_version=load_result.schema_version,
+        )
+        derivation = self.feature_service.derive_features(
+            business_category=business_category, load_result=ready_load,
+            quality_report=quality_report, rule_set_version=rule_set_version,
+        )
+
+        readiness_report = self.eligibility_service.evaluate_post_derivation_readiness(
+            derivation, policy, pre_results,
+        )
+        if readiness_report.count_ready == 0:
+            output_df = self._build_assessment_output(readiness_report, None)
+            return ProcessingResult(
+                derivation_result=derivation,
+                gate_report=None,
+                normalised_features=None,
+                aggregation_result=None,
+                readiness_report=readiness_report,
+                assessment_output=output_df,
+            )
+
+        normalised = self.eligibility_service.normalise_ready(derivation, readiness_report)
+        aggregation = self.mcda_service.evaluate_scenario(scenario_id, normalised)
+        output_df = self._build_assessment_output(readiness_report, aggregation)
+        return ProcessingResult(
+            derivation_result=derivation,
+            gate_report=None,
+            normalised_features=normalised,
+            aggregation_result=aggregation,
+            readiness_report=readiness_report,
+            assessment_output=output_df,
+        )
+
+    def evaluate_snapshot(
+        self, repository: SnapshotRepository, snapshot_id: str,
+        business_category: str, gate_config_file_name: Optional[str] = None,
+        scenario_id: str = "baseline_equal_weight_v2",
+        rule_set_version: str | None = None,
+        snapshot_policy_path: str | Path | None = None,
+    ) -> ProcessingResult:
+        df, manifest, quality = repository.load_snapshot(snapshot_id, snapshot_policy_path)
+        load_result = LoadResult(df, manifest.source_file_path, manifest.schema_version)
+        return self.evaluate(
+            load_result, quality, business_category, gate_config_file_name, scenario_id, rule_set_version
+        )
+
+    def run(
+        self, business_category: str, gate_config_file_name: Optional[str] = None,
+        scenario_id: str = "baseline_equal_weight_v2",
+        *, rule_set_version: str | None = None, **assessment_options,
+    ) -> tuple[AssessmentResult, ProcessingResult]:
+        assessment = self.assessment_service.assess(**assessment_options)
+        processing = self.evaluate(
+            assessment.load_result, assessment.quality_report, business_category,
+            gate_config_file_name, scenario_id, rule_set_version,
+        )
+        return assessment, processing
+
+    def _is_legacy_gate_file(self, config_file_name: str) -> bool:
+        path = self.eligibility_service.gate_config_provider.gates_dir / config_file_name
+        if not path.exists():
+            return False
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        return isinstance(data, dict) and "rules" in data and data.get("policy_type") != "evidence_readiness"
+
+    @staticmethod
+    def _build_assessment_output(
+        readiness_report: ReadinessReport,
+        aggregation: Optional[AggregationResult],
+    ) -> pd.DataFrame:
+        score_map: dict[str, float] = {}
+        rank_map: dict[str, int] = {}
+        if aggregation is not None and not aggregation.suitability_scores.empty:
+            scores_df = aggregation.suitability_scores.copy()
+            scores_df["rank"] = scores_df["suitability_score"].rank(ascending=False, method="min").astype("Int64")
+            for _, row in scores_df.iterrows():
+                gn_id = str(row["gn_id"])
+                score_map[gn_id] = float(row["suitability_score"])
+                rank_map[gn_id] = int(row["rank"])
+
+        rows = []
+        for res in readiness_report.results:
+            is_ready = res.status == ReadinessStatus.READY_FOR_SCORING
+            rows.append({
+                "gn_id": res.gn_id,
+                "ds_id": res.ds_id,
+                "readiness_status": res.status,
+                "reason_codes": res.reason_codes,
+                "affected_inputs": res.affected_inputs,
+                "warnings": res.warnings,
+                "policy_id": res.policy_id,
+                "policy_version": res.policy_version,
+                "suitability_score": score_map.get(res.gn_id) if is_ready else pd.NA,
+                "rank": rank_map.get(res.gn_id) if is_ready else pd.NA,
+            })
+        out = pd.DataFrame(rows)
+        if not out.empty:
+            out["suitability_score"] = out["suitability_score"].astype("Float64")
+            out["rank"] = out["rank"].astype("Int64")
+        return out

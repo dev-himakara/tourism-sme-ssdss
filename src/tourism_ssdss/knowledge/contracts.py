@@ -2,9 +2,28 @@
 Domain contracts for the Model/Processing Layer: Knowledge representation and feature definition.
 """
 from dataclasses import dataclass, field
-from typing import List, Dict, Optional, Protocol, Any
+from typing import List, Dict, Optional, Protocol, TypedDict
 from datetime import datetime
 import pandas as pd
+
+RULE_SOURCE_SELECTORS = frozenset({
+    "direct_competitor_categories", "complementary_business_categories",
+    "relevant_attraction_groups", "applicable_accessibility_indicators",
+    "applicable_constraint_indicators",
+})
+
+
+class FeatureMetadata(TypedDict, total=False):
+    """Dictionary layout retained for compatibility with existing artifacts."""
+    feature_id: str
+    formula: str
+    resolved_source_columns: List[str]
+    rule_list_selector: str
+    source_metric: str
+    missing_data_policy: str
+    rule_set_id: str
+    rule_set_version: str
+    feature_definition_version: str
 
 @dataclass(frozen=True)
 class RuleSet:
@@ -68,7 +87,7 @@ class DerivationResult:
     Typed result object containing the derived GN-level DataFrame and provenance.
     """
     derived_features_df: pd.DataFrame
-    feature_metadata: Dict[str, Any]
+    feature_metadata: Dict[str, FeatureMetadata]
     snapshot_id: str
     source_schema_version: str
     proposed_business_category: str

@@ -38,7 +38,7 @@ columns:
     required: false
   industrial_presence_flag:
     dtype: "bool"
-    required: true
+    required: false
   ds_population_density:
     dtype: "float64"
     required: false

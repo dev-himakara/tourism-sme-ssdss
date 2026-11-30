@@ -5,16 +5,15 @@ Runs pre-assessment spatial drift verification, loads and validates data, and sn
 import argparse
 import sys
 from pathlib import Path
-import yaml
 
-# Add src to sys.path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+if __package__:
+    from . import _bootstrap
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import _bootstrap
 
-from tourism_ssdss.data.config_alignment import assert_no_spatial_drift, ConfigurationDriftError
-from tourism_ssdss.data.loader import load_gn_master_dataset
-from tourism_ssdss.data.validator import validate_gn_dataset
-from tourism_ssdss.data.repository import SnapshotRepository
-from tourism_ssdss.utils.paths import DATA_PROCESSED, CONFIGS_DIR, DATA_SNAPSHOTS, PROJECT_ROOT
+from tourism_ssdss.data.config_alignment import ConfigurationDriftError
+from tourism_ssdss.workflow import AssessmentService
 
 def run_assessment(
     pipeline_config_path: str | Path | None = None,
@@ -25,56 +24,26 @@ def run_assessment(
     dss_config_path: str | Path | None = None,
     snapshots_dir: str | Path | None = None
 ):
-    """
-    Executes the assessment workflow with automatic pre-run spatial drift verification.
-    """
-    dss_config = Path(dss_config_path) if dss_config_path else (PROJECT_ROOT / "config" / "settings.yaml")
-    
-    # 1. Automatic Pre-Run Spatial Drift Check
+    """Compatibility wrapper around the reusable assessment service."""
     if pipeline_config_path:
         print(f"[PRE-RUN] Checking spatial drift against upstream: {pipeline_config_path}")
-        assert_no_spatial_drift(pipeline_config_path=pipeline_config_path, dss_config_path=dss_config)
-        print("[PRE-RUN] Spatial drift check passed: DSS mirror matches upstream pipeline operational bbox.")
-    else:
-        # Check if settings.yaml enforces mandatory drift check
-        if dss_config.exists():
-            with open(dss_config, "r", encoding="utf-8") as f:
-                dss_conf = yaml.safe_load(f) or {}
-            if dss_conf.get("drift_check_required_before_assessment_run", False):
-                raise ConfigurationDriftError(
-                    f"Drift check is mandatory per {dss_config.name} (drift_check_required_before_assessment_run: true), "
-                    "but no upstream pipeline configuration path was provided via --pipeline-config."
-                )
-
-    # 2. Paths
-    dataset_p = Path(dataset_path) if dataset_path else (DATA_PROCESSED / "gn_master_dataset" / "gn_master_dataset.csv")
-    schema_p = Path(schema_config_path) if schema_config_path else (CONFIGS_DIR / "data" / "schema.yaml")
-    rules_p = Path(validation_rules_path) if validation_rules_path else (CONFIGS_DIR / "data" / "validation_rules.yaml")
-    policy_p = Path(snapshot_policy_path) if snapshot_policy_path else (CONFIGS_DIR / "data" / "snapshot_policy.yaml")
-    snapshots_root = Path(snapshots_dir) if snapshots_dir else DATA_SNAPSHOTS
-
-    # 3. Load Dataset
-    print(f"[ASSESSMENT] Loading dataset from {dataset_p}...")
-    load_result = load_gn_master_dataset(dataset_p, schema_p)
-
-    # 4. Validate Dataset
-    print("[ASSESSMENT] Validating dataset...")
-    validated_df, quality_report = validate_gn_dataset(load_result, rules_p, schema_p)
-    print(f"[ASSESSMENT] Validation status: {quality_report.overall_status} "
-          f"(Critical: {quality_report.critical_issue_count}, Warnings: {quality_report.warning_issue_count})")
-
-    # 5. Snapshot Repository
-    print(f"[ASSESSMENT] Creating snapshot under {snapshots_root}...")
-    repo = SnapshotRepository(snapshots_root)
-    manifest = repo.create_snapshot(
-        load_result=load_result,
-        quality_report=quality_report,
-        snapshot_policy_path=policy_p,
+    result = AssessmentService().assess(
         pipeline_config_path=pipeline_config_path,
-        pipeline_config_alignment_status="matched" if pipeline_config_path else "not_checked"
+        dataset_path=dataset_path,
+        schema_config_path=schema_config_path,
+        validation_rules_path=validation_rules_path,
+        snapshot_policy_path=snapshot_policy_path,
+        dss_config_path=dss_config_path,
+        snapshots_dir=snapshots_dir,
     )
-    print(f"[ASSESSMENT] Snapshot created successfully: {manifest.snapshot_id}")
-    return manifest
+    if pipeline_config_path:
+        print("[PRE-RUN] Spatial drift check passed: DSS mirror matches upstream pipeline operational bbox.")
+    quality = result.quality_report
+    print(f"[ASSESSMENT] Validation status: {quality.overall_status} "
+          f"(Critical: {quality.critical_issue_count}, Warnings: {quality.warning_issue_count})")
+    print(f"[ASSESSMENT] Snapshot created successfully: {result.manifest.snapshot_id}")
+    return result.manifest
+
 
 def main():
     parser = argparse.ArgumentParser(description="Run DSS Data Layer Assessment with pre-run drift check.")

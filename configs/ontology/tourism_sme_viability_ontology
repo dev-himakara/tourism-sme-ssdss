@@ -1,0 +1,2311 @@
+<?xml version="1.0"?>
+<Ontology xmlns="http://www.w3.org/2002/07/owl#"
+     xml:base="https://www.ruh.ac.lk/ontology/tsvo"
+     xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     xmlns:xml="http://www.w3.org/XML/1998/namespace"
+     xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+     xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+     ontologyIRI="https://www.ruh.ac.lk/ontology/tsvo"
+     versionIRI="https://www.ruh.ac.lk/ontology/tsvo/1.0.0">
+    <Prefix name="" IRI="http://www.semanticweb.org/ktec/ontologies/2026/8/untitled-ontology-6/"/>
+    <Prefix name="owl" IRI="http://www.w3.org/2002/07/owl#"/>
+    <Prefix name="rdf" IRI="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/>
+    <Prefix name="xml" IRI="http://www.w3.org/XML/1998/namespace"/>
+    <Prefix name="xsd" IRI="http://www.w3.org/2001/XMLSchema#"/>
+    <Prefix name="rdfs" IRI="http://www.w3.org/2000/01/rdf-schema#"/>
+    <Prefix name="tsvo" IRI="https://www.ruh.ac.lk/ontology/tsvo#"/>
+    <Annotation>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <Literal>A knowledge model for describing several types of attributes that can be used to assess the market viability of location specific tourism SMEs.</Literal>
+    </Annotation>
+    <Annotation>
+        <AnnotationProperty abbreviatedIRI="rdfs:label"/>
+        <Literal>Tourism SME Market Viability Ontology</Literal>
+    </Annotation>
+    <Annotation>
+        <AnnotationProperty abbreviatedIRI="owl:versionInfo"/>
+        <Literal>V1.0</Literal>
+    </Annotation>
+    <Annotation>
+        <AnnotationProperty IRI="#Author"/>
+        <Literal>This ontology is created by Pasindu Himakara who is an undergraduate of Department of Computer Science, University of Ruhuna, Matara, Sri Lanka.</Literal>
+    </Annotation>
+    <Declaration>
+        <Class IRI="#AccessibilityAssessment"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#AccessibilityStatus"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#AccessibilityThreshold"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#AgglomerationStatus"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#Assessment"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#AssessmentStatus"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#BusStation"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#BusinessCategory"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#CategorySpecificAssessment"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#CompetitionRelationship"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#CompetitorSaturationStatus"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#ComplementaryRelationship"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#DSDivision"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#DatasetVersion"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#DestinationType"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#DirectCompetitionRelationship"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#DistanceBand"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#EligibilityStatus"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#Explanation"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#GNDivision"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#GNDivisionAssessment"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#IndirectCompetitionRelationship"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#MainRoad"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#MarketBalanceStatus"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#MarketStructureAssessment"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#MarketStructureRule"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#MeasureType"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#ModelRun"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#ObservedBusiness"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#POIGroup"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#RailwayStation"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#RepresentativePoint"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#RuleDefinition"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#SpatialDivision"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#SpatialFeature"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#TourismLocationAssessment"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#TourismLocationRule"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#TourismLocationStatus"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#TouristAttraction"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#TransportFeature"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#TransportLink"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#TransportNode"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#ViabilityAssessment"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#ViabilityFactor"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#ViabilityFactorType"/>
+    </Declaration>
+    <Declaration>
+        <Class IRI="#ViabilityTier"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#appliesMarketStructureRule"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#appliesRule"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#appliesTourismLocationRule"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#assessesGNDivision"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#assessesSpatialDivision"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#belongsToDSDivision"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#businessLocatedInGNDivision"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#computedFromDataset"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#containsGNDivision"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#explainsAssessment"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#forBusinessCategory"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#forCountedBusinessCategory"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#forFocalBusinessCategory"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#forPOIGroup"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#generatedAssessment"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#generatedByModelRun"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasAccessibilityStatus"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasAgglomerationStatus"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasAssessmentStatus"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasBusinessCategory"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasCompetitorSaturationStatus"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasDestinationType"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasEligibilityStatus"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasExplanation"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasFactorType"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasFocalCategory"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasMarketBalanceStatus"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasMeasureType"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasPOIGroup"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasPrimaryGNDivision"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasRelatedBusinessCategory"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasRepresentativePoint"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasTourismLocationStatus"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasViabilityFactor"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasViabilityTier"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#intersectsGNDivision"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#isCategoryOf"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#isPrimaryGNDivisionOf"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#isViabilityFactorOfAssessment"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#observedFor"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#relatedFeature"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#supportedByMeasure"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#touristAttractionlocatedInDSDivision"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#transportFeaturelocatedInGNDivision"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#usesAccessibilityAssessment"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#usesAccessibilityThreshold"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#usesAssessment"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#usesCompetitionRelationship"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#usesDistanceBand"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#usesMarketStructureAssessment"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#usesMeasure"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#usesOriginPoint"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#usesTourismLocationAssessment"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasAssessmentDate"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasCalculationMethod"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasComparisonOperator"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasConfidenceLevel"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasContributionDirection"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasDatasetReleaseDate"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasDatasetVersionIdentifier"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasDateTime"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasExplanationText"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasFeatureIdentifier"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasIdentifier"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasJustification"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasNumericValue"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasPointGenerationMethod"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasRank"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasReferenceDate"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasRelationshipIdentifier"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasRoadClass"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasRoadReference"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasRuleDescription"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasRuleIdentifier"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasRunIdentifier"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasRunTime"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasSourceDatasetVersionLabel"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasSourceFeatureIdentifier"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasSuitabilityScore"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasThresholdUnit"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasThresholdValue"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasUnit"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#Accessible"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#Accommodation"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#ActivityTour"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#Agglomerated"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#AreaKm2"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#AttractionCountWithinBand"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#AttractionDensity"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#BelowAccessibilityThreshold"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#BusinessCount"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#BusinessDensity"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#Coastal"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#CoastalAsset"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#ComplementaryBusinessDensity"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#CulturalAttraction"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#DirectCompetitorDensity"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#DistanceBand_2km"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#DistanceBand_5km"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#Eligible"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#Emerging"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#FavourableMarketBalance"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#FoodBeverage"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#Heritage"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#HighViability"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#HillCountry"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#IndirectCompetitorDensity"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#LowViability"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#MediumViability"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#NatureAsset"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#NearestAttractionDistance"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#NearestBusStationDistance"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#NearestMainRoadDistance"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#NearestRailwayStationDistance"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#NonTourismLocation"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#NotAgglomerated"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#NotEligible"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#NotSaturated"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#POIGroupSpecificAttractionCount"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#RetailHandicrafts"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#Saturated"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#SupportedConsumerDemand"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#TourismActivity"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#TourismLocation"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#UnfavourableMarketBalance"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#UnsupportedConsumerDemand"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#Urban"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#Wellness"/>
+    </Declaration>
+    <Declaration>
+        <AnnotationProperty IRI="#Author"/>
+    </Declaration>
+    <EquivalentClasses>
+        <Class IRI="#BusinessCategory"/>
+        <ObjectOneOf>
+            <NamedIndividual IRI="#Accommodation"/>
+            <NamedIndividual IRI="#ActivityTour"/>
+            <NamedIndividual IRI="#FoodBeverage"/>
+            <NamedIndividual IRI="#RetailHandicrafts"/>
+            <NamedIndividual IRI="#Wellness"/>
+        </ObjectOneOf>
+    </EquivalentClasses>
+    <EquivalentClasses>
+        <Class IRI="#DestinationType"/>
+        <ObjectOneOf>
+            <NamedIndividual IRI="#Coastal"/>
+            <NamedIndividual IRI="#Emerging"/>
+            <NamedIndividual IRI="#Heritage"/>
+            <NamedIndividual IRI="#HillCountry"/>
+            <NamedIndividual IRI="#Urban"/>
+        </ObjectOneOf>
+    </EquivalentClasses>
+    <EquivalentClasses>
+        <Class IRI="#ViabilityTier"/>
+        <ObjectOneOf>
+            <NamedIndividual IRI="#HighViability"/>
+            <NamedIndividual IRI="#LowViability"/>
+            <NamedIndividual IRI="#MediumViability"/>
+        </ObjectOneOf>
+    </EquivalentClasses>
+    <SubClassOf>
+        <Class IRI="#AccessibilityAssessment"/>
+        <Class IRI="#GNDivisionAssessment"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#AccessibilityAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#hasAccessibilityStatus"/>
+            <Class IRI="#AccessibilityStatus"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#AccessibilityAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#usesAccessibilityThreshold"/>
+            <Class IRI="#AccessibilityThreshold"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#AccessibilityAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#usesMeasure"/>
+            <Class IRI="#SpatialMeasureObservation"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#AccessibilityStatus"/>
+        <Class IRI="#AssessmentStatus"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#AccessibilityThreshold"/>
+        <DataExactCardinality cardinality="1">
+            <DataProperty IRI="#hasComparisonOperator"/>
+            <Datatype abbreviatedIRI="xsd:string"/>
+        </DataExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#AccessibilityThreshold"/>
+        <DataExactCardinality cardinality="1">
+            <DataProperty IRI="#hasThresholdUnit"/>
+            <Datatype abbreviatedIRI="xsd:string"/>
+        </DataExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#AccessibilityThreshold"/>
+        <DataExactCardinality cardinality="1">
+            <DataProperty IRI="#hasThresholdValue"/>
+            <Datatype abbreviatedIRI="xsd:decimal"/>
+        </DataExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#AgglomerationStatus"/>
+        <Class IRI="#AssessmentStatus"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#BusStation"/>
+        <Class IRI="#TransportNode"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#CategorySpecificAssessment"/>
+        <Class IRI="#Assessment"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#CategorySpecificAssessment"/>
+        <ObjectExactCardinality cardinality="1">
+            <ObjectProperty IRI="#forBusinessCategory"/>
+            <Class IRI="#BusinessCategory"/>
+        </ObjectExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#CompetitionRelationship"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#hasFocalCategory"/>
+            <Class IRI="#BusinessCategory"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#CompetitionRelationship"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#hasRelatedBusinessCategory"/>
+            <Class IRI="#BusinessCategory"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#CompetitionRelationship"/>
+        <DataExactCardinality cardinality="1">
+            <DataProperty IRI="#hasRelationshipIdentifier"/>
+            <Datatype abbreviatedIRI="xsd:string"/>
+        </DataExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#CompetitionRelationship"/>
+        <DataMaxCardinality cardinality="1">
+            <DataProperty IRI="#hasConfidenceLevel"/>
+            <Datatype abbreviatedIRI="xsd:decimal"/>
+        </DataMaxCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#CompetitionRelationship"/>
+        <DataMaxCardinality cardinality="1">
+            <DataProperty IRI="#hasJustification"/>
+            <Datatype abbreviatedIRI="xsd:string"/>
+        </DataMaxCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#CompetitorSaturationStatus"/>
+        <Class IRI="#AssessmentStatus"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ComplementaryRelationship"/>
+        <Class IRI="#CompetitionRelationship"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#DSDivision"/>
+        <Class IRI="#SpatialDivision"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#DSDivision"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#containsGNDivision"/>
+            <Class IRI="#GNDivision"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#DatasetVersion"/>
+        <DataExactCardinality cardinality="1">
+            <DataProperty IRI="#hasDatasetVersionIdentifier"/>
+            <Datatype abbreviatedIRI="xsd:string"/>
+        </DataExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#DatasetVersion"/>
+        <DataMaxCardinality cardinality="1">
+            <DataProperty IRI="#hasDatasetReleaseDate"/>
+            <Datatype abbreviatedIRI="xsd:dateTime"/>
+        </DataMaxCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#DirectCompetitionRelationship"/>
+        <Class IRI="#CompetitionRelationship"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#EligibilityStatus"/>
+        <Class IRI="#AssessmentStatus"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#Explanation"/>
+        <DataExactCardinality cardinality="1">
+            <DataProperty IRI="#hasExplanationText"/>
+            <Datatype abbreviatedIRI="xsd:string"/>
+        </DataExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#GNDivision"/>
+        <Class IRI="#SpatialDivision"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#GNDivision"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#belongsToDSDivision"/>
+            <Class IRI="#DSDivision"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#GNDivisionAssessment"/>
+        <Class IRI="#Assessment"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#GNDivisionAssessment"/>
+        <ObjectExactCardinality cardinality="1">
+            <ObjectProperty IRI="#assessesGNDivision"/>
+            <Class IRI="#GNDivision"/>
+        </ObjectExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#IndirectCompetitionRelationship"/>
+        <Class IRI="#CompetitionRelationship"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#MainRoad"/>
+        <Class IRI="#TransportLink"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#MainRoad"/>
+        <DataMaxCardinality cardinality="1">
+            <DataProperty IRI="#hasRoadClass"/>
+            <Datatype abbreviatedIRI="xsd:string"/>
+        </DataMaxCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#MainRoad"/>
+        <DataMaxCardinality cardinality="1">
+            <DataProperty IRI="#hasRoadReference"/>
+            <Datatype abbreviatedIRI="xsd:string"/>
+        </DataMaxCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#MarketBalanceStatus"/>
+        <Class IRI="#AssessmentStatus"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#MarketStructureAssessment"/>
+        <Class IRI="#CategorySpecificAssessment"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#MarketStructureAssessment"/>
+        <Class IRI="#GNDivisionAssessment"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#MarketStructureAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#appliesMarketStructureRule"/>
+            <Class IRI="#MarketStructureRule"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#MarketStructureAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#hasAgglomerationStatus"/>
+            <Class IRI="#AgglomerationStatus"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#MarketStructureAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#hasCompetitorSaturationStatus"/>
+            <Class IRI="#CompetitorSaturationStatus"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#MarketStructureAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#hasMarketBalanceStatus"/>
+            <Class IRI="#MarketBalanceStatus"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#MarketStructureAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#usesCompetitionRelationship"/>
+            <Class IRI="#CompetitionRelationship"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#MarketStructureAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#usesMeasure"/>
+            <Class IRI="#SpatialMeasureObservation"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#MarketStructureRule"/>
+        <Class IRI="#RuleDefinition"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ModelRun"/>
+        <DataExactCardinality cardinality="1">
+            <DataProperty IRI="#hasRunIdentifier"/>
+            <Datatype abbreviatedIRI="xsd:string"/>
+        </DataExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ModelRun"/>
+        <DataExactCardinality cardinality="1">
+            <DataProperty IRI="#hasRunTime"/>
+            <Datatype abbreviatedIRI="xsd:dateTime"/>
+        </DataExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ObservedBusiness"/>
+        <Class IRI="#SpatialFeature"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ObservedBusiness"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#businessLocatedInGNDivision"/>
+            <Class IRI="#GNDivision"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ObservedBusiness"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#hasBusinessCategory"/>
+            <Class IRI="#BusinessCategory"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#RailwayStation"/>
+        <Class IRI="#TransportNode"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#RepresentativePoint"/>
+        <Class IRI="#SpatialFeature"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#RepresentativePoint"/>
+        <DataMaxCardinality cardinality="1">
+            <DataProperty IRI="#hasPointGenerationMethod"/>
+            <Datatype abbreviatedIRI="xsd:string"/>
+        </DataMaxCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#RuleDefinition"/>
+        <DataExactCardinality cardinality="1">
+            <DataProperty IRI="#hasRuleDescription"/>
+            <Datatype abbreviatedIRI="xsd:string"/>
+        </DataExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#RuleDefinition"/>
+        <DataExactCardinality cardinality="1">
+            <DataProperty IRI="#hasRuleIdentifier"/>
+            <Datatype abbreviatedIRI="xsd:string"/>
+        </DataExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#SpatialDivision"/>
+        <Class IRI="#SpatialFeature"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#SpatialMeasureObservation"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#computedFromDataset"/>
+            <Class IRI="#DatasetVersion"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#SpatialMeasureObservation"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#hasMeasureType"/>
+            <Class IRI="#MeasureType"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#SpatialMeasureObservation"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#observedFor"/>
+            <Class IRI="#SpatialFeature"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#SpatialMeasureObservation"/>
+        <DataExactCardinality cardinality="1">
+            <DataProperty IRI="#hasNumericValue"/>
+            <Datatype abbreviatedIRI="xsd:decimal"/>
+        </DataExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#SpatialMeasureObservation"/>
+        <DataExactCardinality cardinality="1">
+            <DataProperty IRI="#hasUnit"/>
+            <Datatype abbreviatedIRI="xsd:string"/>
+        </DataExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#SpatialMeasureObservation"/>
+        <DataMaxCardinality cardinality="1">
+            <DataProperty IRI="#hasCalculationMethod"/>
+            <Datatype abbreviatedIRI="xsd:string"/>
+        </DataMaxCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#SpatialMeasureObservation"/>
+        <DataMaxCardinality cardinality="1">
+            <DataProperty IRI="#hasReferenceDate"/>
+            <Datatype abbreviatedIRI="xsd:dateTime"/>
+        </DataMaxCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#TourismLocationAssessment"/>
+        <Class IRI="#GNDivisionAssessment"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#TourismLocationAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#appliesTourismLocationRule"/>
+            <Class IRI="#TourismLocationRule"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#TourismLocationAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#hasTourismLocationStatus"/>
+            <Class IRI="#TourismLocationStatus"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#TourismLocationAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#usesMeasure"/>
+            <Class IRI="#SpatialMeasureObservation"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#TourismLocationRule"/>
+        <Class IRI="#RuleDefinition"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#TourismLocationStatus"/>
+        <Class IRI="#AssessmentStatus"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#TouristAttraction"/>
+        <Class IRI="#SpatialFeature"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#TouristAttraction"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#hasPOIGroup"/>
+            <Class IRI="#POIGroup"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#TouristAttraction"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#hasPrimaryGNDivision"/>
+            <Class IRI="#GNDivision"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#TouristAttraction"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#touristAttractionlocatedInDSDivision"/>
+            <Class IRI="#DSDivision"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#TransportFeature"/>
+        <Class IRI="#SpatialFeature"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#TransportFeature"/>
+        <DataMaxCardinality cardinality="1">
+            <DataProperty IRI="#hasSourceFeatureIdentifier"/>
+            <Datatype abbreviatedIRI="xsd:string"/>
+        </DataMaxCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#TransportLink"/>
+        <Class IRI="#TransportFeature"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#TransportNode"/>
+        <Class IRI="#TransportFeature"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ViabilityAssessment"/>
+        <Class IRI="#CategorySpecificAssessment"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ViabilityAssessment"/>
+        <Class IRI="#GNDivisionAssessment"/>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ViabilityAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#generatedByModelRun"/>
+            <Class IRI="#ModelRun"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ViabilityAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#hasViabilityTier"/>
+            <Class IRI="#ViabilityTier"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ViabilityAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#usesAccessibilityAssessment"/>
+            <Class IRI="#AccessibilityAssessment"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ViabilityAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#usesMarketStructureAssessment"/>
+            <Class IRI="#MarketStructureAssessment"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ViabilityAssessment"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#usesTourismLocationAssessment"/>
+            <Class IRI="#TourismLocationAssessment"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ViabilityAssessment"/>
+        <DataExactCardinality cardinality="1">
+            <DataProperty IRI="#hasAssessmentDate"/>
+            <Datatype abbreviatedIRI="xsd:dateTime"/>
+        </DataExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ViabilityAssessment"/>
+        <DataExactCardinality cardinality="1">
+            <DataProperty IRI="#hasSuitabilityScore"/>
+            <Datatype abbreviatedIRI="xsd:decimal"/>
+        </DataExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ViabilityAssessment"/>
+        <DataMaxCardinality cardinality="1">
+            <DataProperty IRI="#hasRank"/>
+            <Datatype abbreviatedIRI="xsd:integer"/>
+        </DataMaxCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ViabilityFactor"/>
+        <ObjectSomeValuesFrom>
+            <ObjectProperty IRI="#supportedByMeasure"/>
+            <Class IRI="#SpatialMeasureObservation"/>
+        </ObjectSomeValuesFrom>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ViabilityFactor"/>
+        <ObjectExactCardinality cardinality="1">
+            <ObjectProperty IRI="#hasFactorType"/>
+            <Class IRI="#ViabilityFactorType"/>
+        </ObjectExactCardinality>
+    </SubClassOf>
+    <SubClassOf>
+        <Class IRI="#ViabilityFactor"/>
+        <ObjectExactCardinality cardinality="1">
+            <ObjectProperty IRI="#isViabilityFactorOfAssessment"/>
+            <Class IRI="#ViabilityAssessment"/>
+        </ObjectExactCardinality>
+    </SubClassOf>
+    <DisjointClasses>
+        <Class IRI="#AccessibilityAssessment"/>
+        <Class IRI="#MarketStructureAssessment"/>
+        <Class IRI="#TourismLocationAssessment"/>
+    </DisjointClasses>
+    <DisjointClasses>
+        <Class IRI="#BusStation"/>
+        <Class IRI="#RailwayStation"/>
+    </DisjointClasses>
+    <DisjointClasses>
+        <Class IRI="#ComplementaryRelationship"/>
+        <Class IRI="#DirectCompetitionRelationship"/>
+        <Class IRI="#IndirectCompetitionRelationship"/>
+    </DisjointClasses>
+    <DisjointClasses>
+        <Class IRI="#DSDivision"/>
+        <Class IRI="#GNDivision"/>
+    </DisjointClasses>
+    <DisjointClasses>
+        <Class IRI="#ObservedBusiness"/>
+        <Class IRI="#RepresentativePoint"/>
+        <Class IRI="#SpatialDivision"/>
+        <Class IRI="#TouristAttraction"/>
+        <Class IRI="#TransportFeature"/>
+    </DisjointClasses>
+    <DisjointClasses>
+        <Class IRI="#TransportLink"/>
+        <Class IRI="#TransportNode"/>
+    </DisjointClasses>
+    <ClassAssertion>
+        <Class IRI="#AccessibilityStatus"/>
+        <NamedIndividual IRI="#Accessible"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#AgglomerationStatus"/>
+        <NamedIndividual IRI="#Agglomerated"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#MeasureType"/>
+        <NamedIndividual IRI="#AreaKm2"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#MeasureType"/>
+        <NamedIndividual IRI="#AttractionCountWithinBand"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#MeasureType"/>
+        <NamedIndividual IRI="#AttractionDensity"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#AccessibilityStatus"/>
+        <NamedIndividual IRI="#BelowAccessibilityThreshold"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#MeasureType"/>
+        <NamedIndividual IRI="#BusinessCount"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#MeasureType"/>
+        <NamedIndividual IRI="#BusinessDensity"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#POIGroup"/>
+        <NamedIndividual IRI="#CoastalAsset"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#MeasureType"/>
+        <NamedIndividual IRI="#ComplementaryBusinessDensity"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#POIGroup"/>
+        <NamedIndividual IRI="#CulturalAttraction"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#MeasureType"/>
+        <NamedIndividual IRI="#DirectCompetitorDensity"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#DistanceBand"/>
+        <NamedIndividual IRI="#DistanceBand_2km"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#DistanceBand"/>
+        <NamedIndividual IRI="#DistanceBand_5km"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#EligibilityStatus"/>
+        <NamedIndividual IRI="#Eligible"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#MarketBalanceStatus"/>
+        <NamedIndividual IRI="#FavourableMarketBalance"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#MeasureType"/>
+        <NamedIndividual IRI="#IndirectCompetitorDensity"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#POIGroup"/>
+        <NamedIndividual IRI="#NatureAsset"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#MeasureType"/>
+        <NamedIndividual IRI="#NearestAttractionDistance"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#MeasureType"/>
+        <NamedIndividual IRI="#NearestBusStationDistance"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#MeasureType"/>
+        <NamedIndividual IRI="#NearestMainRoadDistance"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#MeasureType"/>
+        <NamedIndividual IRI="#NearestRailwayStationDistance"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#TourismLocationStatus"/>
+        <NamedIndividual IRI="#NonTourismLocation"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#AgglomerationStatus"/>
+        <NamedIndividual IRI="#NotAgglomerated"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#EligibilityStatus"/>
+        <NamedIndividual IRI="#NotEligible"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#CompetitorSaturationStatus"/>
+        <NamedIndividual IRI="#NotSaturated"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#MeasureType"/>
+        <NamedIndividual IRI="#POIGroupSpecificAttractionCount"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#CompetitorSaturationStatus"/>
+        <NamedIndividual IRI="#Saturated"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#POIGroup"/>
+        <NamedIndividual IRI="#TourismActivity"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#TourismLocationStatus"/>
+        <NamedIndividual IRI="#TourismLocation"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#MarketBalanceStatus"/>
+        <NamedIndividual IRI="#UnfavourableMarketBalance"/>
+    </ClassAssertion>
+    <SubObjectPropertyOf>
+        <ObjectProperty IRI="#appliesMarketStructureRule"/>
+        <ObjectProperty IRI="#appliesRule"/>
+    </SubObjectPropertyOf>
+    <SubObjectPropertyOf>
+        <ObjectProperty IRI="#appliesTourismLocationRule"/>
+        <ObjectProperty IRI="#appliesRule"/>
+    </SubObjectPropertyOf>
+    <SubObjectPropertyOf>
+        <ObjectProperty IRI="#assessesGNDivision"/>
+        <ObjectProperty IRI="#assessesSpatialDivision"/>
+    </SubObjectPropertyOf>
+    <SubObjectPropertyOf>
+        <ObjectProperty IRI="#hasAccessibilityStatus"/>
+        <ObjectProperty IRI="#hasAssessmentStatus"/>
+    </SubObjectPropertyOf>
+    <SubObjectPropertyOf>
+        <ObjectProperty IRI="#hasAgglomerationStatus"/>
+        <ObjectProperty IRI="#hasAssessmentStatus"/>
+    </SubObjectPropertyOf>
+    <SubObjectPropertyOf>
+        <ObjectProperty IRI="#hasCompetitorSaturationStatus"/>
+        <ObjectProperty IRI="#hasAssessmentStatus"/>
+    </SubObjectPropertyOf>
+    <SubObjectPropertyOf>
+        <ObjectProperty IRI="#hasEligibilityStatus"/>
+        <ObjectProperty IRI="#hasAssessmentStatus"/>
+    </SubObjectPropertyOf>
+    <SubObjectPropertyOf>
+        <ObjectProperty IRI="#hasMarketBalanceStatus"/>
+        <ObjectProperty IRI="#hasAssessmentStatus"/>
+    </SubObjectPropertyOf>
+    <SubObjectPropertyOf>
+        <ObjectProperty IRI="#hasTourismLocationStatus"/>
+        <ObjectProperty IRI="#hasAssessmentStatus"/>
+    </SubObjectPropertyOf>
+    <SubObjectPropertyOf>
+        <ObjectProperty IRI="#usesAccessibilityAssessment"/>
+        <ObjectProperty IRI="#usesAssessment"/>
+    </SubObjectPropertyOf>
+    <SubObjectPropertyOf>
+        <ObjectProperty IRI="#usesMarketStructureAssessment"/>
+        <ObjectProperty IRI="#usesAssessment"/>
+    </SubObjectPropertyOf>
+    <SubObjectPropertyOf>
+        <ObjectProperty IRI="#usesTourismLocationAssessment"/>
+        <ObjectProperty IRI="#usesAssessment"/>
+    </SubObjectPropertyOf>
+    <InverseObjectProperties>
+        <ObjectProperty IRI="#belongsToDSDivision"/>
+        <ObjectProperty IRI="#containsGNDivision"/>
+    </InverseObjectProperties>
+    <InverseObjectProperties>
+        <ObjectProperty IRI="#explainsAssessment"/>
+        <ObjectProperty IRI="#hasExplanation"/>
+    </InverseObjectProperties>
+    <InverseObjectProperties>
+        <ObjectProperty IRI="#generatedAssessment"/>
+        <ObjectProperty IRI="#generatedByModelRun"/>
+    </InverseObjectProperties>
+    <InverseObjectProperties>
+        <ObjectProperty IRI="#hasBusinessCategory"/>
+        <ObjectProperty IRI="#isCategoryOf"/>
+    </InverseObjectProperties>
+    <InverseObjectProperties>
+        <ObjectProperty IRI="#hasPrimaryGNDivision"/>
+        <ObjectProperty IRI="#isPrimaryGNDivisionOf"/>
+    </InverseObjectProperties>
+    <InverseObjectProperties>
+        <ObjectProperty IRI="#hasViabilityFactor"/>
+        <ObjectProperty IRI="#isViabilityFactorOfAssessment"/>
+    </InverseObjectProperties>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#appliesRule"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#assessesGNDivision"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#belongsToDSDivision"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#businessLocatedInGNDivision"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#computedFromDataset"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#forBusinessCategory"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#generatedByModelRun"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#hasBusinessCategory"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#hasDestinationType"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#hasFocalCategory"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#hasMeasureType"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#hasPOIGroup"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#hasPrimaryGNDivision"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#hasRelatedBusinessCategory"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#hasRepresentativePoint"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#hasViabilityTier"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#observedFor"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#usesAccessibilityAssessment"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#usesDistanceBand"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#usesMarketStructureAssessment"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#usesOriginPoint"/>
+    </FunctionalObjectProperty>
+    <FunctionalObjectProperty>
+        <ObjectProperty IRI="#usesTourismLocationAssessment"/>
+    </FunctionalObjectProperty>
+    <InverseFunctionalObjectProperty>
+        <ObjectProperty IRI="#hasRepresentativePoint"/>
+    </InverseFunctionalObjectProperty>
+    <AsymmetricObjectProperty>
+        <ObjectProperty IRI="#belongsToDSDivision"/>
+    </AsymmetricObjectProperty>
+    <AsymmetricObjectProperty>
+        <ObjectProperty IRI="#businessLocatedInGNDivision"/>
+    </AsymmetricObjectProperty>
+    <AsymmetricObjectProperty>
+        <ObjectProperty IRI="#computedFromDataset"/>
+    </AsymmetricObjectProperty>
+    <AsymmetricObjectProperty>
+        <ObjectProperty IRI="#containsGNDivision"/>
+    </AsymmetricObjectProperty>
+    <AsymmetricObjectProperty>
+        <ObjectProperty IRI="#hasMeasureType"/>
+    </AsymmetricObjectProperty>
+    <AsymmetricObjectProperty>
+        <ObjectProperty IRI="#hasPrimaryGNDivision"/>
+    </AsymmetricObjectProperty>
+    <AsymmetricObjectProperty>
+        <ObjectProperty IRI="#hasRepresentativePoint"/>
+    </AsymmetricObjectProperty>
+    <AsymmetricObjectProperty>
+        <ObjectProperty IRI="#isPrimaryGNDivisionOf"/>
+    </AsymmetricObjectProperty>
+    <AsymmetricObjectProperty>
+        <ObjectProperty IRI="#observedFor"/>
+    </AsymmetricObjectProperty>
+    <AsymmetricObjectProperty>
+        <ObjectProperty IRI="#usesDistanceBand"/>
+    </AsymmetricObjectProperty>
+    <AsymmetricObjectProperty>
+        <ObjectProperty IRI="#usesOriginPoint"/>
+    </AsymmetricObjectProperty>
+    <IrreflexiveObjectProperty>
+        <ObjectProperty IRI="#belongsToDSDivision"/>
+    </IrreflexiveObjectProperty>
+    <IrreflexiveObjectProperty>
+        <ObjectProperty IRI="#businessLocatedInGNDivision"/>
+    </IrreflexiveObjectProperty>
+    <IrreflexiveObjectProperty>
+        <ObjectProperty IRI="#computedFromDataset"/>
+    </IrreflexiveObjectProperty>
+    <IrreflexiveObjectProperty>
+        <ObjectProperty IRI="#containsGNDivision"/>
+    </IrreflexiveObjectProperty>
+    <IrreflexiveObjectProperty>
+        <ObjectProperty IRI="#hasMeasureType"/>
+    </IrreflexiveObjectProperty>
+    <IrreflexiveObjectProperty>
+        <ObjectProperty IRI="#hasPrimaryGNDivision"/>
+    </IrreflexiveObjectProperty>
+    <IrreflexiveObjectProperty>
+        <ObjectProperty IRI="#hasRepresentativePoint"/>
+    </IrreflexiveObjectProperty>
+    <IrreflexiveObjectProperty>
+        <ObjectProperty IRI="#isPrimaryGNDivisionOf"/>
+    </IrreflexiveObjectProperty>
+    <IrreflexiveObjectProperty>
+        <ObjectProperty IRI="#observedFor"/>
+    </IrreflexiveObjectProperty>
+    <IrreflexiveObjectProperty>
+        <ObjectProperty IRI="#relatedFeature"/>
+    </IrreflexiveObjectProperty>
+    <IrreflexiveObjectProperty>
+        <ObjectProperty IRI="#usesDistanceBand"/>
+    </IrreflexiveObjectProperty>
+    <IrreflexiveObjectProperty>
+        <ObjectProperty IRI="#usesOriginPoint"/>
+    </IrreflexiveObjectProperty>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#appliesMarketStructureRule"/>
+        <Class IRI="#MarketStructureAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#appliesRule"/>
+        <Class IRI="#Assessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#appliesTourismLocationRule"/>
+        <Class IRI="#TourismLocationAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#assessesGNDivision"/>
+        <Class IRI="#GNDivisionAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#assessesSpatialDivision"/>
+        <Class IRI="#Assessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#belongsToDSDivision"/>
+        <Class IRI="#GNDivision"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#businessLocatedInGNDivision"/>
+        <Class IRI="#ObservedBusiness"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#computedFromDataset"/>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#containsGNDivision"/>
+        <Class IRI="#DSDivision"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#explainsAssessment"/>
+        <Class IRI="#Explanation"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#forBusinessCategory"/>
+        <Class IRI="#CategorySpecificAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#forCountedBusinessCategory"/>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#forFocalBusinessCategory"/>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#forPOIGroup"/>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#generatedAssessment"/>
+        <Class IRI="#ModelRun"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#generatedByModelRun"/>
+        <Class IRI="#ViabilityAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasAccessibilityStatus"/>
+        <Class IRI="#AccessibilityAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasAgglomerationStatus"/>
+        <Class IRI="#MarketStructureAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasAssessmentStatus"/>
+        <Class IRI="#Assessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasBusinessCategory"/>
+        <Class IRI="#ObservedBusiness"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasCompetitorSaturationStatus"/>
+        <Class IRI="#MarketStructureAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasDestinationType"/>
+        <Class IRI="#SpatialDivision"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasEligibilityStatus"/>
+        <Class IRI="#ViabilityAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasExplanation"/>
+        <Class IRI="#ViabilityAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasFactorType"/>
+        <Class IRI="#ViabilityFactor"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasFocalCategory"/>
+        <Class IRI="#CompetitionRelationship"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasMarketBalanceStatus"/>
+        <Class IRI="#MarketStructureAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasMeasureType"/>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasPOIGroup"/>
+        <Class IRI="#TouristAttraction"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasPrimaryGNDivision"/>
+        <Class IRI="#TouristAttraction"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasRelatedBusinessCategory"/>
+        <Class IRI="#CompetitionRelationship"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasRepresentativePoint"/>
+        <Class IRI="#SpatialDivision"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasTourismLocationStatus"/>
+        <Class IRI="#TourismLocationAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasViabilityFactor"/>
+        <Class IRI="#ViabilityAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasViabilityTier"/>
+        <Class IRI="#ViabilityAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#intersectsGNDivision"/>
+        <ObjectUnionOf>
+            <Class IRI="#MainRoad"/>
+            <Class IRI="#TouristAttraction"/>
+        </ObjectUnionOf>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#isPrimaryGNDivisionOf"/>
+        <Class IRI="#GNDivision"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#isViabilityFactorOfAssessment"/>
+        <Class IRI="#ViabilityFactor"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#observedFor"/>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#relatedFeature"/>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#supportedByMeasure"/>
+        <Class IRI="#ViabilityFactor"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#touristAttractionlocatedInDSDivision"/>
+        <Class IRI="#TouristAttraction"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#transportFeaturelocatedInGNDivision"/>
+        <Class IRI="#TransportFeature"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#usesAccessibilityAssessment"/>
+        <Class IRI="#ViabilityAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#usesAccessibilityThreshold"/>
+        <Class IRI="#AccessibilityAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#usesAssessment"/>
+        <Class IRI="#Assessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#usesCompetitionRelationship"/>
+        <Class IRI="#MarketStructureAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#usesDistanceBand"/>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#usesMarketStructureAssessment"/>
+        <Class IRI="#ViabilityAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#usesMeasure"/>
+        <Class IRI="#GNDivisionAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#usesOriginPoint"/>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#usesTourismLocationAssessment"/>
+        <Class IRI="#ViabilityAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#appliesMarketStructureRule"/>
+        <Class IRI="#MarketStructureRule"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#appliesRule"/>
+        <Class IRI="#RuleDefinition"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#appliesTourismLocationRule"/>
+        <Class IRI="#TourismLocationRule"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#assessesGNDivision"/>
+        <Class IRI="#GNDivision"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#assessesSpatialDivision"/>
+        <Class IRI="#SpatialDivision"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#belongsToDSDivision"/>
+        <Class IRI="#DSDivision"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#businessLocatedInGNDivision"/>
+        <Class IRI="#GNDivision"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#computedFromDataset"/>
+        <Class IRI="#DatasetVersion"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#containsGNDivision"/>
+        <Class IRI="#GNDivision"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#explainsAssessment"/>
+        <Class IRI="#ViabilityAssessment"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#forBusinessCategory"/>
+        <Class IRI="#BusinessCategory"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#forCountedBusinessCategory"/>
+        <Class IRI="#BusinessCategory"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#forFocalBusinessCategory"/>
+        <Class IRI="#BusinessCategory"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#forPOIGroup"/>
+        <Class IRI="#POIGroup"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#generatedAssessment"/>
+        <Class IRI="#ViabilityAssessment"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#generatedByModelRun"/>
+        <Class IRI="#ModelRun"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasAccessibilityStatus"/>
+        <Class IRI="#AccessibilityStatus"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasAgglomerationStatus"/>
+        <Class IRI="#AgglomerationStatus"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasAssessmentStatus"/>
+        <Class IRI="#AssessmentStatus"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasBusinessCategory"/>
+        <Class IRI="#BusinessCategory"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasCompetitorSaturationStatus"/>
+        <Class IRI="#CompetitorSaturationStatus"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasDestinationType"/>
+        <Class IRI="#DestinationType"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasEligibilityStatus"/>
+        <Class IRI="#EligibilityStatus"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasExplanation"/>
+        <Class IRI="#Explanation"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasFactorType"/>
+        <Class IRI="#ViabilityFactorType"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasFocalCategory"/>
+        <Class IRI="#BusinessCategory"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasMarketBalanceStatus"/>
+        <Class IRI="#MarketBalanceStatus"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasMeasureType"/>
+        <Class IRI="#MeasureType"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasPOIGroup"/>
+        <Class IRI="#POIGroup"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasPrimaryGNDivision"/>
+        <Class IRI="#GNDivision"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasRelatedBusinessCategory"/>
+        <Class IRI="#BusinessCategory"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasRepresentativePoint"/>
+        <Class IRI="#RepresentativePoint"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasTourismLocationStatus"/>
+        <Class IRI="#TourismLocationStatus"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasViabilityFactor"/>
+        <Class IRI="#ViabilityFactor"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasViabilityTier"/>
+        <Class IRI="#ViabilityTier"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#intersectsGNDivision"/>
+        <Class IRI="#GNDivision"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#isPrimaryGNDivisionOf"/>
+        <Class IRI="#TouristAttraction"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#isViabilityFactorOfAssessment"/>
+        <Class IRI="#ViabilityAssessment"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#observedFor"/>
+        <Class IRI="#SpatialFeature"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#relatedFeature"/>
+        <Class IRI="#SpatialFeature"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#supportedByMeasure"/>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#touristAttractionlocatedInDSDivision"/>
+        <Class IRI="#DSDivision"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#transportFeaturelocatedInGNDivision"/>
+        <Class IRI="#GNDivision"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#usesAccessibilityAssessment"/>
+        <Class IRI="#AccessibilityAssessment"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#usesAccessibilityThreshold"/>
+        <Class IRI="#AccessibilityThreshold"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#usesAssessment"/>
+        <Class IRI="#Assessment"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#usesCompetitionRelationship"/>
+        <Class IRI="#CompetitionRelationship"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#usesDistanceBand"/>
+        <Class IRI="#DistanceBand"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#usesMarketStructureAssessment"/>
+        <Class IRI="#MarketStructureAssessment"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#usesMeasure"/>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#usesOriginPoint"/>
+        <Class IRI="#RepresentativePoint"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#usesTourismLocationAssessment"/>
+        <Class IRI="#TourismLocationAssessment"/>
+    </ObjectPropertyRange>
+    <SubDataPropertyOf>
+        <DataProperty IRI="#hasAssessmentDate"/>
+        <DataProperty IRI="#hasDateTime"/>
+    </SubDataPropertyOf>
+    <SubDataPropertyOf>
+        <DataProperty IRI="#hasDatasetReleaseDate"/>
+        <DataProperty IRI="#hasDateTime"/>
+    </SubDataPropertyOf>
+    <SubDataPropertyOf>
+        <DataProperty IRI="#hasDatasetVersionIdentifier"/>
+        <DataProperty IRI="#hasIdentifier"/>
+    </SubDataPropertyOf>
+    <SubDataPropertyOf>
+        <DataProperty IRI="#hasFeatureIdentifier"/>
+        <DataProperty IRI="#hasIdentifier"/>
+    </SubDataPropertyOf>
+    <SubDataPropertyOf>
+        <DataProperty IRI="#hasReferenceDate"/>
+        <DataProperty IRI="#hasDateTime"/>
+    </SubDataPropertyOf>
+    <SubDataPropertyOf>
+        <DataProperty IRI="#hasRelationshipIdentifier"/>
+        <DataProperty IRI="#hasIdentifier"/>
+    </SubDataPropertyOf>
+    <SubDataPropertyOf>
+        <DataProperty IRI="#hasRuleIdentifier"/>
+        <DataProperty abbreviatedIRI="owl:topDataProperty"/>
+    </SubDataPropertyOf>
+    <SubDataPropertyOf>
+        <DataProperty IRI="#hasRunIdentifier"/>
+        <DataProperty IRI="#hasIdentifier"/>
+    </SubDataPropertyOf>
+    <SubDataPropertyOf>
+        <DataProperty IRI="#hasRunTime"/>
+        <DataProperty IRI="#hasDateTime"/>
+    </SubDataPropertyOf>
+    <SubDataPropertyOf>
+        <DataProperty IRI="#hasSourceFeatureIdentifier"/>
+        <DataProperty IRI="#hasIdentifier"/>
+    </SubDataPropertyOf>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasCalculationMethod"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasComparisonOperator"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasConfidenceLevel"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasDatasetReleaseDate"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasDatasetVersionIdentifier"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasExplanationText"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasFeatureIdentifier"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasNumericValue"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasPointGenerationMethod"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasRelationshipIdentifier"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasRuleDescription"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasRuleIdentifier"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasRunIdentifier"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasRunTime"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasSourceFeatureIdentifier"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasSuitabilityScore"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasThresholdUnit"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasThresholdValue"/>
+    </FunctionalDataProperty>
+    <FunctionalDataProperty>
+        <DataProperty IRI="#hasUnit"/>
+    </FunctionalDataProperty>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasAssessmentDate"/>
+        <Class IRI="#Assessment"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasCalculationMethod"/>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasComparisonOperator"/>
+        <Class IRI="#AccessibilityThreshold"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasConfidenceLevel"/>
+        <Class IRI="#CompetitionRelationship"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasContributionDirection"/>
+        <Class IRI="#ViabilityFactor"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasDatasetReleaseDate"/>
+        <Class IRI="#DatasetVersion"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasDatasetVersionIdentifier"/>
+        <Class IRI="#DatasetVersion"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasExplanationText"/>
+        <Class IRI="#Explanation"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasFeatureIdentifier"/>
+        <Class IRI="#TransportFeature"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasJustification"/>
+        <Class IRI="#CompetitionRelationship"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasNumericValue"/>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasPointGenerationMethod"/>
+        <Class IRI="#RepresentativePoint"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasRank"/>
+        <Class IRI="#ViabilityAssessment"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasReferenceDate"/>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasRelationshipIdentifier"/>
+        <Class IRI="#CompetitionRelationship"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasRoadClass"/>
+        <Class IRI="#MainRoad"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasRoadReference"/>
+        <Class IRI="#MainRoad"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasRuleDescription"/>
+        <Class IRI="#RuleDefinition"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasRuleIdentifier"/>
+        <Class IRI="#RuleDefinition"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasRunIdentifier"/>
+        <Class IRI="#ModelRun"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasRunTime"/>
+        <Class IRI="#ModelRun"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasSourceDatasetVersionLabel"/>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasSourceFeatureIdentifier"/>
+        <Class IRI="#TransportFeature"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasSuitabilityScore"/>
+        <Class IRI="#ViabilityAssessment"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasThresholdUnit"/>
+        <Class IRI="#AccessibilityThreshold"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasThresholdValue"/>
+        <Class IRI="#AccessibilityThreshold"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasUnit"/>
+        <Class IRI="#SpatialMeasureObservation"/>
+    </DataPropertyDomain>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasAssessmentDate"/>
+        <Datatype abbreviatedIRI="xsd:dateTime"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasCalculationMethod"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasComparisonOperator"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasConfidenceLevel"/>
+        <Datatype abbreviatedIRI="xsd:decimal"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasContributionDirection"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasDatasetReleaseDate"/>
+        <Datatype abbreviatedIRI="xsd:dateTime"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasDatasetVersionIdentifier"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasDateTime"/>
+        <Datatype abbreviatedIRI="xsd:dateTime"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasExplanationText"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasFeatureIdentifier"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasIdentifier"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasJustification"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasNumericValue"/>
+        <Datatype abbreviatedIRI="xsd:decimal"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasPointGenerationMethod"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasRank"/>
+        <Datatype abbreviatedIRI="xsd:integer"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasReferenceDate"/>
+        <Datatype abbreviatedIRI="xsd:dateTime"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasRelationshipIdentifier"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasRoadClass"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasRoadReference"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasRuleDescription"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasRuleIdentifier"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasRunIdentifier"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasRunTime"/>
+        <Datatype abbreviatedIRI="xsd:dateTime"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasSourceDatasetVersionLabel"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasSourceFeatureIdentifier"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasSuitabilityScore"/>
+        <Datatype abbreviatedIRI="xsd:decimal"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasThresholdUnit"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasThresholdValue"/>
+        <Datatype abbreviatedIRI="xsd:decimal"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasUnit"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#BusStation</IRI>
+        <Literal>A designated structure or facility where city or intercity buses stop to pick up and drop off passengers.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#BusinessCategory</IRI>
+        <Literal>Categories of Small and Medium Enterprises related to Tourism Industry that provide services for both local and foreign tourists</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#DSDivision</IRI>
+        <Literal>A third-level administrative subdivision in Sri Lanka that sits below a district and above Grama Niladhari (GN) divisions.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#GNDivision</IRI>
+        <Literal>The smallest administrative unit in Sri Lanka, typically covering a single village or urban neighborhood under a Divisional Secretaria</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#MainRoad</IRI>
+        <Literal>A major, heavily trafficked road that connects towns, cities, or key parts of a locality and visually marked in Google Maps or Open Street map.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#ObservedBusiness</IRI>
+        <Literal>An existing tourism sme business in a Grama Niladhari division of the selected Divisional Secretariat division.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#RailwayStation</IRI>
+        <Literal>A facility along a rail line where trains stop so passengers or freight can get on and off.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#RepresentativePoint</IRI>
+        <Literal>The calculated Point-on-Surace of a particular Grama Niladhari Division or a  Divisional Secretariat division. This is used as the representative point when calculating distances to a specific spatial feature like Tourist Attraction or Transport Feature.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#SpatialDivision</IRI>
+        <Literal>Includes the official adminstrative boundaries defined in Sri Lanka.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#SpatialFeature</IRI>
+        <Literal>A digital or geometric representation of a real-world object, place, or phenomenon that has an identifiable location or shape on Earth (or within a coordinate system).</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#TouristAttraction</IRI>
+        <Literal>A place, feature, or activity that draws visitors for its cultural, historical, natural, recreational, or entertainment value.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#TransportFeature</IRI>
+        <Literal>Includes different transport nodes and links which help visitors to travel to designated places.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#TransportLink</IRI>
+        <Literal>A transport route which a visitor can use to travel to a designated place using a vehicle.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#TransportNode</IRI>
+        <Literal>A designated place along a route where transport vehicles pause so passengers can get on or off.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:comment"/>
+        <IRI>#transportFeaturelocatedInGNDivision</IRI>
+        <Literal>Given transport node or transport link is located in a specific GN division.</Literal>
+    </AnnotationAssertion>
+    <AnnotationAssertion>
+        <AnnotationProperty abbreviatedIRI="rdfs:label"/>
+        <AnonymousIndividual nodeID="_:genid2147483679"/>
+        <Literal datatypeIRI="http://www.w3.org/2000/01/rdf-schema#Literal">Test GN Division C</Literal>
+    </AnnotationAssertion>
+    <AnnotationPropertyRange>
+        <AnnotationProperty abbreviatedIRI="rdfs:label"/>
+        <AbbreviatedIRI>rdfs:Literal</AbbreviatedIRI>
+    </AnnotationPropertyRange>
+</Ontology>
+
+
+
+<!-- Generated by the OWL API (version 4.5.29.2024-05-13T12:11:03Z) https://github.com/owlcs/owlapi -->
+

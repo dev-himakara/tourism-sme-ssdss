@@ -2,8 +2,11 @@ import argparse
 import sys
 from pathlib import Path
 
-# Add src to pythonpath dynamically so it can be run standalone
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+if __package__:
+    from . import _bootstrap
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import _bootstrap
 
 from tourism_ssdss.data.config_alignment import verify_pipeline_config_alignment
 

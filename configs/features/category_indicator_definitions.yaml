@@ -1,7 +1,6 @@
 version: "1.0.0"
 schema_compatibility: "1.0.0"
-required_context_fields:
-  - "industrial_presence_flag"
+required_context_fields: []
 missing_data_policy:
   default: "raise"  # Or "ignore", but strict is better initially. Let's say "raise" if a mapped column is missing in dataset schema, but for NaN values, pandas aggregation handles it (sum ignores NaN by default in pandas, but we should be explicit). We'll handle this in the deriver.
 
@@ -67,7 +66,7 @@ features:
   - feature_id: "constraint_aggregate"
     output_column_name: "feat_constraint_sum"
     feature_family: "constraint"
-    enabled: true
+    enabled: false
     source_selector_type: "applicable_constraint_indicators"
     aggregation_method: "sum"
     expected_source_metric: "passthrough"
