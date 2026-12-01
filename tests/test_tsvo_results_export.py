@@ -144,6 +144,91 @@ def _parse_ttl(ttl_path: Path) -> rdflib.Graph:
     return g
 
 
+def test_component_graph_traces_ontology_rules_and_scoring(tmp_path):
+    df = pd.DataFrame([
+        _row("GN1", business_density_Accommodation=1.0),
+        _row("GN2", business_density_Accommodation=4.0, distance_to_main_road_m=300.0),
+        _row("GN3", data_quality_flag="LIMITED_BUSINESS_COVERAGE"),
+    ])
+    load = LoadResult(df, "mem.csv", "1.0.0")
+    workflow = SuitabilityWorkflow.create_default()
+    legacy = workflow.evaluate(load, _quality(), "Accommodation")
+    path = tmp_path / "component_assessments.ttl"
+    result = workflow.evaluate(
+        load, _quality(), "Accommodation", rule_set_version="0.2.0", export_ttl_path=path,
+    )
+    pd.testing.assert_frame_equal(legacy.assessment_output, result.assessment_output)
+    pd.testing.assert_frame_equal(
+        legacy.derivation_result.derived_features_df, result.derivation_result.derived_features_df,
+    )
+    graph = _parse_ttl(path)
+    tsvo, res, dec = map(rdflib.Namespace, (TSVO_NS, RES_NS, DEC_NS))
+    for cls in (
+        tsvo.MarketStructureAssessment, tsvo.TourismLocationAssessment,
+        tsvo.AccessibilityAssessment, tsvo.ViabilityAssessment, res.MCDAAssessment, tsvo.Explanation,
+    ):
+        assert len(set(graph.subjects(RDF.type, cls))) == 2
+    viability = set(graph.subjects(RDF.type, tsvo.ViabilityAssessment))
+    for assessment in viability:
+        mcda = graph.value(predicate=res.hasViabilityAssessment, object=assessment, any=False)
+        assert graph.value(mcda, res.hasMCDAScore) == graph.value(assessment, tsvo.hasSuitabilityScore)
+        for link, rule_prop, expected_rule in (
+            (tsvo.usesMarketStructureAssessment, tsvo.appliesMarketStructureRule, dec.AccommodationMarketRule_v1),
+            (tsvo.usesTourismLocationAssessment, tsvo.appliesTourismLocationRule, dec.AccommodationTourismRule_v1),
+            (tsvo.usesAccessibilityAssessment, dec.appliesAccessibilityRule, dec.AccommodationAccessibilityRule_v1),
+        ):
+            component = graph.value(assessment, link, any=False)
+            assert graph.value(component, rule_prop, any=False) == expected_rule
+            assert list(graph.objects(component, tsvo.usesMeasure))
+    assert len(set(graph.subjects(RDF.type, tsvo.ViabilityFactor))) == 4
+    assert len(set(graph.subjects(RDF.type, dec.DSSIndicator))) == 5
+    assert len(set(graph.subjects(RDF.type, tsvo.SpatialMeasureObservation))) == 34
+    assert not list(graph.subjects(tsvo.observedFor, tsvo.GN_GN3))
+    assert set(graph.subjects(tsvo.assessesGNDivision, tsvo.GN_GN3)) == set(
+        graph.subjects(res.hasReadinessStatusCode, rdflib.Literal("INSUFFICIENT_EVIDENCE", datatype=XSD.string))
+    )
+    for prop in (tsvo.hasViabilityTier, tsvo.hasEligibilityStatus, tsvo.hasAccessibilityStatus):
+        assert not list(graph.triples((None, prop, None)))
+
+
+def test_accessibility_cost_scenario_has_isolated_normalisation():
+    df = pd.DataFrame([
+        _row("GN1", distance_to_main_road_m=100.0),
+        _row("GN2", distance_to_main_road_m=300.0),
+    ])
+    load = LoadResult(df, "mem.csv", "1.0.0")
+    workflow = SuitabilityWorkflow.create_default()
+    outputs = [
+        workflow.evaluate(load, _quality(total=2), "Accommodation", scenario_id=scenario, rule_set_version="0.2.0")
+        for scenario in ("baseline_equal_weight_v2", "baseline_equal_weight_v3")
+    ]
+    for result, expected in zip(outputs, ([0.0, 1.0], [1.0, 0.0])):
+        assert result.aggregation_result.suitability_scores["suitability_score"].tolist() == expected
+    with pytest.raises(ValueError, match="Normalisation directions"):
+        workflow.mcda_service.evaluate_scenario("baseline_equal_weight_v2", outputs[1].normalised_features)
+
+
+def test_component_derivation_uses_ontology_operation(tmp_path):
+    config = yaml.safe_load((CONFIGS_DIR / "features" / "category_indicator_definitions.yaml").read_text())
+    for feature in config["features"]:
+        if feature["feature_id"] == "accessibility_aggregate":
+            feature["aggregation_method"] = "mean"
+    path = tmp_path / "indicator_settings.yaml"
+    path.write_text(yaml.safe_dump(config), encoding="utf-8")
+    workflow = SuitabilityWorkflow.create_default(feature_definitions_path=path)
+    df = pd.DataFrame([
+        _row("GN1", distance_to_main_road_m=100.0),
+        _row("GN2", distance_to_main_road_m=300.0),
+    ])
+    load = LoadResult(df, "mem.csv", "1.0.0")
+    legacy, ontology = [
+        workflow.evaluate(load, _quality(total=2), "Accommodation", rule_set_version=version)
+        for version in ("0.1.0", "0.2.0")
+    ]
+    assert legacy.derivation_result.derived_features_df["feat_accessibility_sum"].tolist() == [300.0, 400.0]
+    assert ontology.derivation_result.derived_features_df["feat_accessibility_sum"].tolist() == [600.0, 800.0]
+
+
 def test_a_b_d_scored_and_withheld_independent_sparql(tmp_path):
     df = pd.DataFrame([
         _row("GN_SCORED_1", business_density_Accommodation=1.0),

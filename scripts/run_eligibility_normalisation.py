@@ -13,6 +13,7 @@ else:
 
 from tourism_ssdss.data.loader import load_gn_master_dataset
 from tourism_ssdss.features.eligibility_normalisation_service import EligibilityAndNormalisationService
+from tourism_ssdss.mcda.yaml_provider import YamlScenarioProvider
 from tourism_ssdss.utils.artifacts import load_pickle, output_timestamp, save_pickle
 from tourism_ssdss.utils.logging import configure_cli_logging
 from tourism_ssdss.utils.paths import CONFIGS_DIR, DATA_DIR
@@ -48,6 +49,7 @@ def main():
         help="Path to normalisation config (defaults to category_indicator_definitions.yaml)",
     )
 
+    parser.add_argument("--scenario-id", help="Optional scenario that specifies normalisation direction overrides")
     args = parser.parse_args()
 
     derivation_result_path = Path(args.derivation_result)
@@ -57,6 +59,10 @@ def main():
 
     logger.info(f"Loading DerivationResult from {derivation_result_path}")
     derivation_result = load_pickle(derivation_result_path)
+    directions = None
+    if args.scenario_id:
+        scenario = YamlScenarioProvider(CONFIGS_DIR / "scenarios").load_scenario(args.scenario_id)
+        directions = scenario.normalisation_directions
 
     service = EligibilityAndNormalisationService(
         feature_definitions_path=Path(args.normalisation_config)
@@ -85,7 +91,7 @@ def main():
                     stage="post_derivation",
                 )
             readiness_report = service.evaluate_post_derivation_readiness(derivation_result, policy, pre_results)
-            norm_result = service.normalise_ready(derivation_result, readiness_report)
+            norm_result = service.normalise_ready(derivation_result, readiness_report, directions=directions)
         except Exception as e:
             logger.error(f"Pipeline failed: {str(e)}")
             sys.exit(1)
@@ -103,7 +109,9 @@ def main():
     else:
         logger.info(f"Running legacy Eligibility and Normalisation Pipeline using gate config: {args.gate_config}")
         try:
-            gate_report, norm_result = service.run_pipeline(derivation_result, args.gate_config)
+            gate_report, norm_result = service.run_pipeline(
+                derivation_result, args.gate_config, directions=directions,
+            )
         except Exception as e:
             logger.error(f"Pipeline failed: {str(e)}")
             sys.exit(1)

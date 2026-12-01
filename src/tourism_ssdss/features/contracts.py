@@ -60,6 +60,7 @@ class NormalisationBenchmark:
     active_for_aggregation: bool = True
     neutral_value: Optional[float] = None
     warning_message: Optional[str] = None
+    direction: Optional[str] = None
 
 @dataclass
 class NormalisedFeatureSet:
@@ -74,6 +75,7 @@ class NormalisedFeatureSet:
     rule_set_version: str
     feature_definition_version: str
     generation_timestamp: datetime
+    direction_overrides: Dict[str, str] = field(default_factory=dict)
 
 
 class ReadinessStatus:

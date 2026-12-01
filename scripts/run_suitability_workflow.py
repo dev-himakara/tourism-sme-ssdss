@@ -48,7 +48,10 @@ def main():
     )
     parser.add_argument("--snapshot-id", default=None, help="Existing snapshot ID to evaluate")
     parser.add_argument("--dataset-path", default=None, help="Raw CSV/Parquet path (used if --snapshot-id omitted)")
-    parser.add_argument("--rule-set-version", default=None, help="Optional rule set version filter")
+    parser.add_argument(
+        "--rule-set-version", default=None,
+        help="Ontology rule version (Accommodation defaults to 0.1.0; select 0.2.0 for component assessments)",
+    )
     parser.add_argument("--run-id", default=None, help="Optional explicit evaluation run ID")
     parser.add_argument("--export-ttl", action="store_true", help="Opt-in export of TSVO results graph to Turtle (.ttl)")
     parser.add_argument("--export-path", default=None, help="Optional explicit output path for Turtle (.ttl) export")

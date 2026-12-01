@@ -46,6 +46,12 @@ class YamlScenarioProvider(ScenarioProvider):
                 weight=float(c["weight"])
             ))
             
+        directions = data.get("normalisation_directions", {})
+        if not isinstance(directions, dict) or any(
+            key not in seen_features or value not in ("cost", "benefit")
+            for key, value in directions.items()
+        ):
+            raise ValueError(f"Invalid normalisation_directions for scenario '{scenario_id}'.")
         return ScenarioSpec(
             scenario_id=scenario_id,
             version=data["version"],
@@ -58,5 +64,6 @@ class YamlScenarioProvider(ScenarioProvider):
             weight_source=data["weight_source"],
             rationale=data["rationale"],
             evidence_references=data.get("evidence_references", []),
-            config_digest=config_digest
+            config_digest=config_digest,
+            normalisation_directions=directions,
         )

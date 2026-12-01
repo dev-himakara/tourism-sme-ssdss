@@ -6,19 +6,17 @@
      xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
      xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
      ontologyIRI="https://www.ruh.ac.lk/ontology/tsvo-results"
-     versionIRI="https://www.ruh.ac.lk/ontology/tsvo-results/1.0.0">
+     versionIRI="https://www.ruh.ac.lk/ontology/tsvo-results/1.2.0">
+    <Prefix name="" IRI="https://www.ruh.ac.lk/ontology/tsvo-results#"/>
     <Prefix name="owl" IRI="http://www.w3.org/2002/07/owl#"/>
     <Prefix name="rdf" IRI="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/>
     <Prefix name="res" IRI="https://www.ruh.ac.lk/ontology/tsvo-results#"/>
     <Prefix name="xml" IRI="http://www.w3.org/XML/1998/namespace"/>
     <Prefix name="xsd" IRI="http://www.w3.org/2001/XMLSchema#"/>
     <Prefix name="rdfs" IRI="http://www.w3.org/2000/01/rdf-schema#"/>
-    <Import>https://www.ruh.ac.lk/ontology/tsvo-decision-knowledge/1.0.0</Import>
+    <Import>https://www.ruh.ac.lk/ontology/tsvo-decision-knowledge/1.2.0</Import>
     <Declaration>
         <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#CategorySpecificAssessment"/>
-    </Declaration>
-    <Declaration>
-        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#CompetitionRelationship"/>
     </Declaration>
     <Declaration>
         <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#DatasetVersion"/>
@@ -42,10 +40,16 @@
         <ObjectProperty IRI="#derivedFromRuleSet"/>
     </Declaration>
     <Declaration>
+        <ObjectProperty IRI="#generatedByAssessmentRun"/>
+    </Declaration>
+    <Declaration>
         <ObjectProperty IRI="#generatedByMCDARun"/>
     </Declaration>
     <Declaration>
         <ObjectProperty IRI="#hasReadinessIssue"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasViabilityAssessment"/>
     </Declaration>
     <Declaration>
         <ObjectProperty IRI="#readinessOutcomeOfRun"/>
@@ -61,6 +65,9 @@
     </Declaration>
     <Declaration>
         <DataProperty IRI="#hasAffectedInputKey"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasInterpretationStatus"/>
     </Declaration>
     <Declaration>
         <DataProperty IRI="#hasMCDARank"/>
@@ -156,12 +163,20 @@
         <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#CompetitionRelationship"/>
     </ObjectPropertyDomain>
     <ObjectPropertyDomain>
+        <ObjectProperty IRI="#generatedByAssessmentRun"/>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#Assessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
         <ObjectProperty IRI="#generatedByMCDARun"/>
         <Class IRI="#MCDAAssessment"/>
     </ObjectPropertyDomain>
     <ObjectPropertyDomain>
         <ObjectProperty IRI="#hasReadinessIssue"/>
         <Class IRI="#EvidenceReadinessOutcome"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasViabilityAssessment"/>
+        <Class IRI="#MCDAAssessment"/>
     </ObjectPropertyDomain>
     <ObjectPropertyDomain>
         <ObjectProperty IRI="#readinessOutcomeOfRun"/>
@@ -184,12 +199,20 @@
         <Class IRI="https://www.ruh.ac.lk/ontology/tsvo-decision-knowledge#CategoryDecisionRuleSet"/>
     </ObjectPropertyRange>
     <ObjectPropertyRange>
+        <ObjectProperty IRI="#generatedByAssessmentRun"/>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#ModelRun"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
         <ObjectProperty IRI="#generatedByMCDARun"/>
         <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#ModelRun"/>
     </ObjectPropertyRange>
     <ObjectPropertyRange>
         <ObjectProperty IRI="#hasReadinessIssue"/>
         <Class IRI="#ReadinessIssue"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasViabilityAssessment"/>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#ViabilityAssessment"/>
     </ObjectPropertyRange>
     <ObjectPropertyRange>
         <ObjectProperty IRI="#readinessOutcomeOfRun"/>
@@ -218,6 +241,10 @@
     <DataPropertyDomain>
         <DataProperty IRI="#hasAffectedInputKey"/>
         <Class IRI="#ReadinessIssue"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasInterpretationStatus"/>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#Assessment"/>
     </DataPropertyDomain>
     <DataPropertyDomain>
         <DataProperty IRI="#hasMCDARank"/>
@@ -253,6 +280,10 @@
     </DataPropertyDomain>
     <DataPropertyRange>
         <DataProperty IRI="#hasAffectedInputKey"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasInterpretationStatus"/>
         <Datatype abbreviatedIRI="xsd:string"/>
     </DataPropertyRange>
     <DataPropertyRange>

@@ -1,4 +1,5 @@
-from typing import List, Optional
+from dataclasses import replace
+from typing import List, Mapping, Optional
 from pathlib import Path
 
 from tourism_ssdss.data.contracts import LoadResult
@@ -33,13 +34,23 @@ class EligibilityAndNormalisationService:
         self.evidence_adapter = evidence_adapter if evidence_adapter is not None else EvidenceAdapter()
         self.readiness_evaluator = readiness_evaluator if readiness_evaluator is not None else EvidenceReadinessEvaluator()
 
-    def load_normalisation_specs(self) -> tuple[List[NormalisationSpec], str]:
-        return load_feature_configuration(self.feature_definitions_path).normalisation_specs()
+    def load_normalisation_specs(
+        self, directions: Mapping[str, str] | None = None,
+    ) -> tuple[List[NormalisationSpec], str]:
+        specs, version = load_feature_configuration(self.feature_definitions_path).normalisation_specs()
+        if not directions:
+            return specs, version
+        unknown = directions.keys() - {spec.feature_id for spec in specs}
+        if unknown or any(value not in ("cost", "benefit") for value in directions.values()):
+            raise NormalisationError(f"Invalid normalisation direction overrides: {directions}.")
+        return [replace(spec, direction=directions.get(spec.feature_id, spec.direction)) for spec in specs], version
 
     def run_pipeline(
         self,
         derivation_result: DerivationResult,
-        gate_config_file_name: str
+        gate_config_file_name: str,
+        *,
+        directions: Mapping[str, str] | None = None,
     ) -> tuple[GateReport, NormalisedFeatureSet]:
 
         # 1. Load Gate Rules
@@ -59,7 +70,7 @@ class EligibilityAndNormalisationService:
         )
 
         # 3. Load Normalisation Specs
-        specs, norm_version = self.load_normalisation_specs()
+        specs, norm_version = self.load_normalisation_specs(directions)
         configured_ids = {spec.feature_id for spec in specs}
         for column, metadata in derivation_result.feature_metadata.items():
             feature_id = metadata.get("feature_id")
@@ -76,6 +87,8 @@ class EligibilityAndNormalisationService:
             specs=specs,
             normalisation_config_version=norm_version
         )
+        if directions:
+            normalised_features.direction_overrides = dict(directions)
 
         return gate_report, normalised_features
 
@@ -102,8 +115,10 @@ class EligibilityAndNormalisationService:
         self,
         derivation_result: DerivationResult,
         readiness_report: ReadinessReport,
+        *,
+        directions: Mapping[str, str] | None = None,
     ) -> NormalisedFeatureSet:
-        specs, norm_version = self.load_normalisation_specs()
+        specs, norm_version = self.load_normalisation_specs(directions)
         configured_ids = {spec.feature_id for spec in specs}
         for column, metadata in derivation_result.feature_metadata.items():
             feature_id = metadata.get("feature_id")
@@ -112,9 +127,12 @@ class EligibilityAndNormalisationService:
                     f"Feature '{feature_id}' is missing from the normalisation config "
                     f"'{self.feature_definitions_path}', cannot determine direction/method (column '{column}')."
                 )
-        return self.normalisation_engine.process(
+        normalised = self.normalisation_engine.process(
             derivation_result=derivation_result,
             gate_report=readiness_report,
             specs=specs,
             normalisation_config_version=norm_version,
         )
+        if directions:
+            normalised.direction_overrides = dict(directions)
+        return normalised

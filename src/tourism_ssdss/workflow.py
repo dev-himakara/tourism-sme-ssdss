@@ -25,6 +25,7 @@ from tourism_ssdss.export.adapter import (
     SpatialObservationInput,
 )
 from tourism_ssdss.export.turtle_writer import export_tsvo_results
+from tourism_ssdss.export.assessment_evidence import collect_component_evidence
 from tourism_ssdss.features.category_feature_deriver import FeatureDerivationError
 from tourism_ssdss.features.contracts import (
     GateReport, NormalisedFeatureSet, ReadinessReport, ReadinessStatus,
@@ -171,8 +172,11 @@ class SuitabilityWorkflow:
                 business_category=business_category, load_result=load_result,
                 quality_report=quality_report, rule_set_version=rule_set_version,
             )
-            gates, normalised = self.eligibility_service.run_pipeline(derivation, gate_config_file_name)
-            aggregation = self.mcda_service.evaluate_scenario(scenario_id, normalised)
+            scenario = self.mcda_service.scenario_provider.load_scenario(scenario_id)
+            gates, normalised = self.eligibility_service.run_pipeline(
+                derivation, gate_config_file_name, directions=scenario.normalisation_directions,
+            )
+            aggregation = self.mcda_service.evaluate_spec(scenario, normalised)
             return ProcessingResult(derivation, gates, normalised, aggregation)
 
         if quality_report.overall_status == "FAIL" and not self.feature_service.deriver.allow_failed_quality:
@@ -228,10 +232,7 @@ class SuitabilityWorkflow:
             source_file_path=load_result.source_file_path,
             schema_version=load_result.schema_version,
         )
-        derivation = self.feature_service.derive_features(
-            business_category=business_category, load_result=ready_load,
-            quality_report=quality_report, rule_set_version=rule_set_version,
-        )
+        derivation = self.feature_service.derive_for_rules(ready_load, quality_report, rule_set)
 
         readiness_report = self.eligibility_service.evaluate_post_derivation_readiness(
             derivation, policy, pre_results,
@@ -257,8 +258,11 @@ class SuitabilityWorkflow:
                 export_tsvo_results(result, export_ttl_path, overwrite=overwrite_export)
             return result
 
-        normalised = self.eligibility_service.normalise_ready(derivation, readiness_report)
-        aggregation = self.mcda_service.evaluate_scenario(scenario_id, normalised)
+        scenario = self.mcda_service.scenario_provider.load_scenario(scenario_id)
+        normalised = self.eligibility_service.normalise_ready(
+            derivation, readiness_report, directions=scenario.normalisation_directions,
+        )
+        aggregation = self.mcda_service.evaluate_spec(scenario, normalised)
         output_df = self._build_assessment_output(readiness_report, aggregation)
         export_ctx = self._build_export_context(
             resolved_run_id, run_timestamp, resolved_dataset_id,
@@ -344,6 +348,13 @@ class SuitabilityWorkflow:
             readiness_report=readiness_report,
             aggregation=aggregation,
         )
+        component_evidence = None
+        if rule_set.component_rules and load_result is not None and readiness_report is not None:
+            component_evidence = collect_component_evidence(
+                rule_set, load_result.df,
+                tuple((row.gn_id, row.ds_id) for row in readiness_report.results),
+                derivation, aggregation,
+            )
         return EvaluationExportContext(
             run_id=run_id,
             run_timestamp=run_timestamp,
@@ -356,6 +367,7 @@ class SuitabilityWorkflow:
             rule_set_version=rule_set.version,
             spatial_observations=spatial_obs,
             competition_relationships=comp_rels,
+            component_evidence=component_evidence,
         )
 
     @staticmethod

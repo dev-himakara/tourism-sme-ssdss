@@ -25,6 +25,17 @@ class FeatureMetadata(TypedDict, total=False):
     rule_set_version: str
     feature_definition_version: str
 
+
+@dataclass(frozen=True)
+class ComponentRule:
+    family: str
+    iri: str
+    identifier: str
+    version: str
+    status: str
+    description: str
+    indicators: tuple["FeatureDefinition", ...]
+
 @dataclass(frozen=True)
 class RuleSet:
     """
@@ -46,6 +57,7 @@ class RuleSet:
     effective_from: Optional[str] = None
     effective_to: Optional[str] = None
     rule_set_iri: Optional[str] = None
+    component_rules: tuple[ComponentRule, ...] = ()
 
 class RuleNotFoundError(Exception):
     pass
@@ -81,6 +93,7 @@ class FeatureDefinition:
     description: str
     version: str
     direction_metadata: Optional[str] = None
+    ontology_iri: Optional[str] = None
 
 @dataclass
 class DerivationResult:

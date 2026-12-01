@@ -151,7 +151,13 @@ class GateConfigProvider:
             )
 
         coverage_policy = self._parse_coverage_policy(data.get("coverage_policy"), config_file_name)
-        feature_ids, output_cols, active_feature_defs = self._load_feature_contract(feature_definitions_path)
+        component_rules = getattr(rule_set, "component_rules", ())
+        if component_rules:
+            active_feature_defs = [fd for rule in component_rules for fd in rule.indicators]
+            feature_ids = {fd.feature_id for fd in active_feature_defs}
+            output_cols = {fd.output_column_name for fd in active_feature_defs}
+        else:
+            feature_ids, output_cols, active_feature_defs = self._load_feature_contract(feature_definitions_path)
 
         raw_checks = data.get("checks")
         if not isinstance(raw_checks, list) or not raw_checks:
@@ -240,6 +246,14 @@ class GateConfigProvider:
             self._validate_against_feature_contract(
                 checks, rule_set, active_feature_defs, mapping_path, config_file_name
             )
+        if component_rules:
+            required_post = {c.input_key for c in checks if c.stage == "post_derivation" and c.required}
+            missing_post = [
+                fd.feature_id for fd in active_feature_defs
+                if not {fd.feature_id, fd.output_column_name}.intersection(required_post)
+            ]
+            if missing_post:
+                raise GateConfigError(f"Missing required post_derivation checks for {sorted(missing_post)}.")
 
         return ReadinessPolicy(
             policy_id=str(data["policy_id"]),
@@ -300,11 +314,13 @@ class GateConfigProvider:
         expected_raw = set()
         for fd in feature_defs:
             labels = getattr(rule_set, fd.source_selector_type)
+            if not labels and rule_set.component_rules:
+                raise GateConfigError(f"Ontology indicator '{fd.feature_id}' has no selected evidence inputs.")
             for label in labels:
                 try:
                     col = mapper.resolve_column(label, fd.expected_source_metric, rule_set.rule_set_id)
                 except UnresolvedTaxonomyMappingError:
-                    if fd.aggregation_method == "passthrough":
+                    if fd.aggregation_method == "passthrough" and fd.ontology_iri is None:
                         col = mapper.resolve_passthrough(label, rule_set.rule_set_id)
                     else:
                         raise

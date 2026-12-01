@@ -22,6 +22,7 @@ class ScenarioSpec:
     rationale: str
     evidence_references: Optional[List[str]] = None
     config_digest: Optional[str] = None
+    normalisation_directions: Dict[str, str] = field(default_factory=dict)
 
 @dataclass(frozen=True)
 class ResolvedWeightSet:

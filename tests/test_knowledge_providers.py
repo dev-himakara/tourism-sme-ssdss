@@ -122,7 +122,7 @@ def test_ontology_rule_provider_missing_dss_key_raises(tmp_path):
 
     provider = OntologyRuleProvider(ontology_dir=tmp_path)
     with pytest.raises(RuleValidationError, match="hasDSSKey"):
-        provider.resolve_rules("Accommodation")
+        provider.resolve_rules("Accommodation", rule_set_version="0.1.0")
 
 
 def test_ontology_workflow_parity_on_real_snapshot():

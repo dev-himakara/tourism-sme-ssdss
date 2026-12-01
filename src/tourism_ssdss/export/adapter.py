@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import pandas as pd
 
 from tourism_ssdss.features.contracts import ReadinessStatus
+from tourism_ssdss.export.assessment_evidence import ComponentAssessmentEvidence
 
 
 class ExportError(ValueError):
@@ -44,6 +45,7 @@ class EvaluationExportContext:
     rule_set_version: Optional[str] = None
     spatial_observations: Tuple[SpatialObservationInput, ...] = ()
     competition_relationships: Tuple[CompetitionRelationshipInput, ...] = ()
+    component_evidence: Optional[ComponentAssessmentEvidence] = None
 
 
 @dataclass(frozen=True)
@@ -83,6 +85,7 @@ class TSVOResultsPayload:
     rule_set_version: Optional[str] = None
     spatial_observations: Tuple[SpatialObservationInput, ...] = ()
     competition_relationships: Tuple[CompetitionRelationshipInput, ...] = ()
+    component_evidence: Optional[ComponentAssessmentEvidence] = None
 
 
 def _require_non_empty(value: Optional[str], field_name: str) -> str:
@@ -256,6 +259,12 @@ def build_export_payload(
             )
         )
 
+    component_evidence = getattr(ctx, "component_evidence", None)
+    if component_evidence is not None:
+        assessment_ids = [case.gn_id for case in component_evidence.assessments]
+        if len(assessment_ids) != len(ready_gn_ids) or set(assessment_ids) != ready_gn_ids:
+            raise ExportError("Component assessments must match the scored GN cohort.")
+
     return TSVOResultsPayload(
         run_id=run_id,
         run_timestamp=ctx.run_timestamp,
@@ -272,4 +281,5 @@ def build_export_payload(
         rule_set_version=rule_set_version,
         spatial_observations=tuple(validated_observations),
         competition_relationships=tuple(validated_rels),
+        component_evidence=component_evidence,
     )

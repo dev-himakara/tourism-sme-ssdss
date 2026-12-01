@@ -3,8 +3,12 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 import xml.etree.ElementTree as ET
+import yaml
 
 from tourism_ssdss.knowledge.contracts import (
+    ComponentRule,
+    FeatureDefinition,
+    RULE_SOURCE_SELECTORS,
     RuleNotFoundError,
     RuleProvider,
     RuleSet,
@@ -15,6 +19,12 @@ from tourism_ssdss.utils.paths import CONFIGS_DIR
 OWL_NS = "http://www.w3.org/2002/07/owl#"
 RDFS_NS = "http://www.w3.org/2000/01/rdf-schema#"
 DEFAULT_DECISION_FILENAME = "tsvo-decision-knowledge"
+TSVO_NS = "https://www.ruh.ac.lk/ontology/tsvo#"
+COMPONENT_PROPERTIES = (
+    ("market", "usesMarketStructureRule", f"{TSVO_NS}MarketStructureRule"),
+    ("tourism", "usesTourismLocationRule", f"{TSVO_NS}TourismLocationRule"),
+    ("accessibility", "usesAccessibilityRule", None),
+)
 
 
 def _tag(local: str) -> str:
@@ -75,6 +85,8 @@ class OntologyRuleProvider(RuleProvider):
         self,
         ontology_dir: Optional[Path] = None,
         decision_ontology_path: Optional[Path] = None,
+        *,
+        defaults_path: Optional[Path] = None,
     ):
         self.ontology_dir = Path(ontology_dir) if ontology_dir is not None else (CONFIGS_DIR / "ontology")
         if decision_ontology_path is not None:
@@ -83,6 +95,9 @@ class OntologyRuleProvider(RuleProvider):
             default_path = self.ontology_dir / DEFAULT_DECISION_FILENAME
             owl_fallback = self.ontology_dir / f"{DEFAULT_DECISION_FILENAME}.owl"
             self.decision_ontology_path = default_path if default_path.exists() or not owl_fallback.exists() else owl_fallback
+        self.defaults_path = defaults_path
+        if defaults_path is None and ontology_dir is None and decision_ontology_path is None:
+            self.defaults_path = CONFIGS_DIR / "rules" / "ontology_defaults.yaml"
 
     def resolve_rules(
         self,
@@ -141,6 +156,24 @@ class OntologyRuleProvider(RuleProvider):
             specific = [m for m in matched if m[3]]
             if specific:
                 matched = specific
+
+        if rule_set_version is None and self.defaults_path is not None and not any(m[3] for m in matched):
+            defaults = yaml.safe_load(self.defaults_path.read_text(encoding="utf-8"))
+            if not isinstance(defaults, dict):
+                raise RuleValidationError("Ontology rule defaults must be a category-to-version mapping.")
+            default_version = defaults.get(matched[0][1])
+            if default_version is not None:
+                matched = [
+                    candidate for candidate in matched
+                    if default_version in graph.data_assertions.get(
+                        (candidate[0], graph.d_iri("hasRuleSetVersion")), []
+                    )
+                ]
+                if not matched:
+                    raise RuleValidationError(
+                        f"Configured default rule version '{default_version}' does not match "
+                        f"'{proposed_business_category}'."
+                    )
 
         if len(matched) > 1:
             names = [_local_name(m[0]) for m in matched]
@@ -310,7 +343,71 @@ class OntologyRuleProvider(RuleProvider):
             effective_from=eff_from_list[0] if eff_from_list else None,
             effective_to=eff_to_list[0] if eff_to_list else None,
             rule_set_iri=rule_iri,
+            component_rules=self._build_component_rules(graph, rule_iri),
         )
+
+    def _build_component_rules(
+        self, graph: _ParsedOntologyGraph, rule_set_iri: str,
+    ) -> tuple[ComponentRule, ...]:
+        links = [
+            graph.object_assertions.get((rule_set_iri, graph.d_iri(prop)), [])
+            for _, prop, _ in COMPONENT_PROPERTIES
+        ]
+        if not any(links):
+            return ()
+        rules = []
+        feature_ids: set[str] = set()
+        columns = {"gn_id", "ds_id"}
+        for (family, prop, cls), targets in zip(COMPONENT_PROPERTIES, links):
+            if len(targets) != 1:
+                raise RuleValidationError(f"{rule_set_iri} requires exactly one '{prop}' target.")
+            rule_iri = targets[0]
+            if (cls or graph.d_iri("AccessibilityRule")) not in graph.class_assertions.get(rule_iri, set()):
+                raise RuleValidationError(f"Wrong type for '{prop}' target '{rule_iri}'.")
+            version = self._require_data_iri(graph, rule_iri, graph.d_iri("hasRuleVersion"))
+            indicators = []
+            for iri in graph.object_assertions.get((rule_iri, graph.d_iri("hasIndicatorDefinition")), []):
+                if graph.d_iri("DSSIndicator") not in graph.class_assertions.get(iri, set()):
+                    raise RuleValidationError(f"'{iri}' must be an asserted DSSIndicator.")
+                fields = {
+                    name: self._require_data_iri(graph, iri, graph.d_iri(name))
+                    for name in (
+                        "hasFeatureId", "hasOutputColumn", "hasSourceSelectorKey",
+                        "hasSourceMetricKey", "hasAggregationMethod",
+                    )
+                }
+                feature_id = fields["hasFeatureId"]
+                column = fields["hasOutputColumn"]
+                selector = fields["hasSourceSelectorKey"]
+                method = fields["hasAggregationMethod"]
+                if feature_id in feature_ids or column in columns:
+                    raise RuleValidationError(f"Duplicate feature ID or reserved output column in '{iri}'.")
+                if selector not in RULE_SOURCE_SELECTORS or method not in {"sum", "minimum", "mean", "passthrough"}:
+                    raise RuleValidationError(f"Unsupported source selector or aggregation method in '{iri}'.")
+                feature_ids.add(feature_id)
+                columns.add(column)
+                indicators.append(FeatureDefinition(
+                    feature_id, column, family, True, selector, method,
+                    fields["hasSourceMetricKey"], "", version, ontology_iri=iri,
+                ))
+            if not indicators:
+                raise RuleValidationError(f"Component rule '{rule_iri}' has no indicator definitions.")
+            rules.append(ComponentRule(
+                family, rule_iri,
+                self._require_data_iri(graph, rule_iri, f"{TSVO_NS}hasRuleIdentifier"),
+                version,
+                self._require_data_iri(graph, rule_iri, graph.d_iri("hasRuleStatus")),
+                self._require_data_iri(graph, rule_iri, f"{TSVO_NS}hasRuleDescription"),
+                tuple(indicators),
+            ))
+        return tuple(rules)
+
+    @staticmethod
+    def _require_data_iri(graph: _ParsedOntologyGraph, subject: str, prop: str) -> str:
+        values = graph.data_assertions.get((subject, prop), [])
+        if len(values) != 1 or not values[0].strip():
+            raise RuleValidationError(f"'{subject}' requires exactly one non-empty '{prop}' value.")
+        return values[0].strip()
 
     @staticmethod
     def _require_single_data(

@@ -4,6 +4,7 @@ Generic feature derivation engine.
 from typing import List, Optional
 from datetime import datetime
 import pandas as pd
+import numpy as np
 
 from tourism_ssdss.data.contracts import LoadResult, QualityReport
 from tourism_ssdss.knowledge.contracts import RuleSet, FeatureDefinition, DerivationResult, FeatureMetadata, RULE_SOURCE_SELECTORS
@@ -74,8 +75,8 @@ class CategoryFeatureDeriver:
             for label in source_labels:
                 try:
                     col = self.taxonomy_mapper.resolve_column(label, fd.expected_source_metric, rule_set.rule_set_id)
-                except UnresolvedTaxonomyMappingError as e:
-                    if fd.aggregation_method == "passthrough":
+                except UnresolvedTaxonomyMappingError:
+                    if fd.aggregation_method == "passthrough" and fd.ontology_iri is None:
                         col = self.taxonomy_mapper.resolve_passthrough(label, rule_set.rule_set_id)
                     else:
                         raise
@@ -83,6 +84,20 @@ class CategoryFeatureDeriver:
                 if col not in df.columns:
                     raise FeatureDerivationError(f"Mapped column '{col}' missing from Data Layer LoadResult.")
                 resolved_cols.append(col)
+
+            if fd.ontology_iri is not None:
+                if not resolved_cols or len(resolved_cols) != len(set(resolved_cols)):
+                    raise FeatureDerivationError(f"Invalid source columns for ontology indicator '{fd.feature_id}'.")
+                for column in resolved_cols:
+                    values = df[column]
+                    if (
+                        not pd.api.types.is_numeric_dtype(values)
+                        or pd.api.types.is_bool_dtype(values)
+                        or not np.isfinite(values.to_numpy(dtype=float, na_value=np.nan)).all()
+                    ):
+                        raise FeatureDerivationError(
+                            f"Ontology indicator '{fd.feature_id}' requires finite numeric evidence in '{column}'."
+                        )
 
             # Apply aggregation
             if fd.aggregation_method == "sum":
@@ -116,7 +131,10 @@ class CategoryFeatureDeriver:
                 "resolved_source_columns": resolved_cols,
                 "rule_list_selector": fd.source_selector_type,
                 "source_metric": fd.expected_source_metric,
-                "missing_data_policy": "skipna=True (pandas default for sum/mean/min)",
+                "missing_data_policy": (
+                    "Require complete finite source values" if fd.ontology_iri is not None
+                    else "skipna=True (pandas default for sum/mean/min)"
+                ),
                 "rule_set_id": rule_set.rule_set_id,
                 "rule_set_version": rule_set.version,
                 "feature_definition_version": fd.version

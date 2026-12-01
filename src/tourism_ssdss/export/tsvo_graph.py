@@ -47,6 +47,26 @@ SPATIAL_INPUT_MAPPINGS: Dict[str, SpatialInputMapping] = {
     ),
 }
 
+POI_IRIS = {
+    "Coastal_Asset": "CoastalAsset",
+    "Nature_Asset": "NatureAsset",
+    "Cultural_Attraction": "CulturalAttraction",
+    "Tourism_Activity": "TourismActivity",
+}
+
+COMPONENT_GRAPH_TERMS = {
+    "market": ("MarketStructureAssessment", "MarketStructureRule", TSVO_NS),
+    "tourism": ("TourismLocationAssessment", "TourismLocationRule", TSVO_NS),
+    "accessibility": ("AccessibilityAssessment", "AccessibilityRule", DEC_NS),
+}
+
+PROV_DERIVED_FROM = "http://www.w3.org/ns/prov#wasDerivedFrom"
+DIMENSION_TYPES = {
+    "forPOIGroup": "POIGroup",
+    "usesDistanceBand": "DistanceBand",
+    "forCountedBusinessCategory": "BusinessCategory",
+}
+
 COMPETITION_KIND_CLASS_IRIS: Dict[str, str] = {
     "direct_competition": f"{TSVO_NS}DirectCompetitionRelationship",
     "complementary": f"{TSVO_NS}ComplementaryRelationship",
@@ -228,9 +248,11 @@ class TSVOGraphBuilder:
                 obs_by_gn[obs.gn_id].append(obs_iri)
 
         # CompetitionRelationship records (rule-set-scoped, linked to ModelRun configuration)
+        competition_iris = []
         for rel in payload.competition_relationships:
             if rel.relationship_iri:
                 rel_iri = _iri(rel.relationship_iri)
+                competition_iris.append(rel_iri)
                 triples.append((run_iri, _iri(f"{RES_NS}resolvedCompetitionRelationship"), rel_iri))
                 continue
 
@@ -247,6 +269,7 @@ class TSVOGraphBuilder:
             safe_related = _safe_id(rel.related_category)
             rel_identifier = f"{safe_rs_id}_{safe_rs_ver}_{safe_kind}_{safe_focal}_{safe_related}"
             rel_iri = _iri(f"{DATA_NS}CompRel_{rel_identifier}")
+            competition_iris.append(rel_iri)
 
             triples.extend([
                 (rel_iri, rdf_type, rel_class_iri),
@@ -257,11 +280,13 @@ class TSVOGraphBuilder:
                 (run_iri, _iri(f"{RES_NS}resolvedCompetitionRelationship"), rel_iri),
             ])
 
-        # MCDAAssessment records (scored GNs only; never using ViabilityAssessment properties)
+        assessments_by_gn = {}
+        # MCDAAssessment records (scored GNs only).
         for scored in payload.scored_records:
             gn_uri = ensure_gn(scored.gn_id)
             safe_gn = _safe_id(scored.gn_id)
             assess_iri = _iri(f"{DATA_NS}MCDAAssessment_{safe_eval}_{safe_cat}_{safe_gn}")
+            assessments_by_gn[scored.gn_id] = assess_iri
             triples.extend([
                 (assess_iri, rdf_type, _iri(f"{RES_NS}MCDAAssessment")),
                 (assess_iri, _iri(f"{RES_NS}generatedByMCDARun"), run_iri),
@@ -274,4 +299,184 @@ class TSVOGraphBuilder:
             for obs_iri in obs_by_gn.get(scored.gn_id, ()):
                 triples.append((assess_iri, _iri(f"{TSVO_NS}usesMeasure"), obs_iri))
 
+        if payload.component_evidence is not None:
+            triples.extend(self._build_component_triples(
+                payload, safe_eval, run_iri, dataset_iri, category_iri,
+                assessments_by_gn, competition_iris,
+            ))
+            return list(dict.fromkeys(triples))
         return triples
+
+    def _build_component_triples(
+        self, payload: TSVOResultsPayload, safe_eval: str, run_iri: str,
+        dataset_iri: str, category_iri: str, mcda_iris: dict[str, str],
+        competition_iris: list[str],
+    ) -> List[Tuple[str, str, str]]:
+        evidence = payload.component_evidence
+        assert evidence is not None
+        triples: List[Tuple[str, str, str]] = []
+
+        def add(subject: str, predicate: str, obj: str, namespace: str = TSVO_NS) -> None:
+            triples.append((subject, _iri(f"{namespace}{predicate}"), obj))
+
+        def type_as(subject: str, class_name: str, namespace: str = TSVO_NS) -> None:
+            add(subject, "type", _iri(f"{namespace}{class_name}"), RDF_NS)
+
+        def add_observation(
+            subject: str, gn: str, measure: str, value: float, unit: str,
+        ) -> None:
+            type_as(subject, "SpatialMeasureObservation")
+            type_as(measure, "MeasureType")
+            add(subject, "observedFor", gn)
+            add(subject, "computedFromDataset", dataset_iri)
+            add(subject, "hasMeasureType", measure)
+            add(subject, "hasNumericValue", _lit_decimal(value))
+            add(subject, "hasUnit", _lit_str(unit))
+
+        type_as(category_iri, "BusinessCategory")
+        ruleset = _iri(payload.rule_set_iri)
+        type_as(ruleset, "CategoryDecisionRuleSet", DEC_NS)
+        add(ruleset, "ruleSetForCategory", category_iri, DEC_NS)
+        add(ruleset, "hasRuleSetId", _lit_str(evidence.rule_set.rule_set_id), DEC_NS)
+        add(ruleset, "hasRuleSetVersion", _lit_str(evidence.rule_set.version), DEC_NS)
+        add(ruleset, "hasRuleSetStatus", _lit_str(evidence.rule_set.status), DEC_NS)
+        for source in evidence.rule_set.source_basis:
+            add(ruleset, "hasRuleSetSourceBasis", _lit_str(source), DEC_NS)
+        for rule in evidence.rule_set.component_rules:
+            rule_iri = _iri(rule.iri)
+            _, name, namespace = COMPONENT_GRAPH_TERMS[rule.family]
+            type_as(rule_iri, name, namespace)
+            add(ruleset, f"uses{name}", rule_iri, DEC_NS)
+            add(rule_iri, "hasRuleIdentifier", _lit_str(rule.identifier))
+            add(rule_iri, "hasRuleDescription", _lit_str(rule.description))
+            add(rule_iri, "hasRuleVersion", _lit_str(rule.version), DEC_NS)
+            add(rule_iri, "hasRuleStatus", _lit_str(rule.status), DEC_NS)
+            for fd in rule.indicators:
+                definition = _iri(fd.ontology_iri)
+                type_as(definition, "DSSIndicator", DEC_NS)
+                add(rule_iri, "hasIndicatorDefinition", definition, DEC_NS)
+                for prop, value in (
+                    ("hasFeatureId", fd.feature_id),
+                    ("hasOutputColumn", fd.output_column_name),
+                    ("hasSourceMetricKey", fd.expected_source_metric),
+                    ("hasSourceSelectorKey", fd.source_selector_type),
+                    ("hasAggregationMethod", fd.aggregation_method),
+                ):
+                    add(definition, prop, _lit_str(value), DEC_NS)
+        for gn_id, ds_id in evidence.divisions:
+            if ds_id and ds_id not in {"<NA>", "None", "nan"}:
+                gn = _iri(canonical_gn_iri(gn_id))
+                ds = _iri(f"{TSVO_NS}DS_{_safe_id(ds_id)}")
+                type_as(ds, "DSDivision")
+                add(ds, "hasIdentifier", _lit_str(ds_id))
+                add(gn, "belongsToDSDivision", ds)
+                add(ds, "containsGNDivision", gn)
+
+        scores = {record.gn_id: record for record in payload.scored_records}
+        dataset_key = _safe_id(payload.dataset_version_id)
+        for case in evidence.assessments:
+            gn = _iri(canonical_gn_iri(case.gn_id))
+            case_key = f"{safe_eval}_{_safe_id(case.gn_id)}"
+            viability = _iri(f"{DATA_NS}ViabilityAssessment_{case_key}")
+            explanation = _iri(f"{DATA_NS}Explanation_{case_key}")
+            scored = scores[case.gn_id]
+            type_as(viability, "ViabilityAssessment")
+            add(mcda_iris[case.gn_id], "hasViabilityAssessment", viability, RES_NS)
+            add(viability, "assessesGNDivision", gn)
+            add(viability, "forBusinessCategory", category_iri)
+            add(viability, "generatedByModelRun", run_iri)
+            add(viability, "hasAssessmentDate", _lit_datetime(payload.run_timestamp))
+            add(viability, "hasSuitabilityScore", _lit_decimal(scored.suitability_score))
+            add(viability, "hasInterpretationStatus", _lit_str("RELATIVE_SPATIAL_SUITABILITY_ONLY"), RES_NS)
+            if scored.rank is not None:
+                add(viability, "hasRank", _lit_integer(scored.rank))
+            type_as(explanation, "Explanation")
+            add(viability, "hasExplanation", explanation)
+
+            indicators = {indicator.feature_id: indicator for indicator in case.indicators}
+            explanation_parts = []
+            for rule in evidence.rule_set.component_rules:
+                class_name, rule_class, namespace = COMPONENT_GRAPH_TERMS[rule.family]
+                component = _iri(f"{DATA_NS}{class_name}_{case_key}")
+                type_as(component, class_name)
+                add(viability, f"uses{class_name}", component)
+                add(component, "assessesGNDivision", gn)
+                add(component, "forBusinessCategory", category_iri)
+                add(component, "generatedByAssessmentRun", run_iri, RES_NS)
+                add(component, f"applies{rule_class}", _iri(rule.iri), namespace)
+                add(component, "hasInterpretationStatus", _lit_str("DESCRIPTIVE_ONLY"), RES_NS)
+                if rule.family == "market":
+                    for relationship in competition_iris:
+                        add(component, "usesCompetitionRelationship", relationship)
+
+                for fd in rule.indicators:
+                    indicator = indicators[fd.feature_id]
+                    indicator_key = _safe_id(fd.feature_id)
+                    definition_digest = hashlib.sha256(fd.ontology_iri.encode("utf-8")).hexdigest()[:12]
+                    measure = _iri(f"{DATA_NS}IndicatorMeasure_{indicator_key}_{definition_digest}")
+                    derived = _iri(f"{DATA_NS}Derived_{case_key}_{indicator_key}")
+                    add(measure, "label", _lit_str(fd.feature_id), RDFS_NS)
+                    add(measure, "seeAlso", _iri(fd.ontology_iri), RDFS_NS)
+                    raw_observations = []
+                    units = set()
+                    for key, value in indicator.sources:
+                        raw_iri = _iri(f"{DATA_NS}Obs_{dataset_key}_{_safe_id(case.gn_id)}_{_safe_id(key)}")
+                        measure_type, unit, dimensions = _component_input_mapping(key)
+                        add_observation(raw_iri, gn, _iri(f"{TSVO_NS}{measure_type}"), value, unit)
+                        for prop, obj in dimensions:
+                            add(raw_iri, prop, _iri(obj))
+                            type_as(_iri(obj), DIMENSION_TYPES[prop])
+                        units.add(unit)
+                        raw_observations.append(raw_iri)
+                        add(component, "usesMeasure", raw_iri)
+                    if len(units) != 1:
+                        raise ExportError(f"'{fd.feature_id}' combines incompatible evidence units: {sorted(units)}.")
+                    add_observation(derived, gn, measure, indicator.value, next(iter(units)))
+                    add(derived, "hasCalculationMethod", _lit_str(fd.aggregation_method))
+                    add(component, "usesMeasure", derived)
+                    for raw_iri in raw_observations:
+                        triples.append((derived, _iri(PROV_DERIVED_FROM), raw_iri))
+
+                    if indicator.contribution is not None:
+                        factor = _iri(f"{DATA_NS}ViabilityFactor_{case_key}_{indicator_key}")
+                        factor_type = _iri(f"{DATA_NS}ViabilityFactorType_{indicator_key}_{definition_digest}")
+                        type_as(factor, "ViabilityFactor")
+                        type_as(factor_type, "ViabilityFactorType")
+                        add(factor_type, "label", _lit_str(fd.feature_id), RDFS_NS)
+                        add(viability, "hasViabilityFactor", factor)
+                        add(factor, "isViabilityFactorOfAssessment", viability)
+                        add(factor, "hasFactorType", factor_type)
+                        add(factor, "supportedByMeasure", derived)
+                        explanation_parts.append(
+                            f"{fd.feature_id}: {indicator.normalised_value:g} × "
+                            f"{indicator.effective_weight:g} = {indicator.contribution:g}"
+                        )
+            add(explanation, "hasExplanationText", _lit_str(
+                f"Relative spatial suitability under {payload.scenario_id} "
+                f"{payload.scenario_version}. Weighted contributions: "
+                + ", ".join(explanation_parts) + "."
+            ))
+        return triples
+
+
+def _component_input_mapping(key: str) -> tuple[str, str, tuple[tuple[str, str], ...]]:
+    if key in SPATIAL_INPUT_MAPPINGS:
+        mapping = SPATIAL_INPUT_MAPPINGS[key]
+        return mapping.measure_type_iri.removeprefix(TSVO_NS), mapping.unit, ()
+    for prefix, measure, unit in (
+        ("business_density_", "BusinessDensity", "businesses/km2"),
+        ("business_count_", "BusinessCount", "businesses"),
+    ):
+        if key.startswith(prefix):
+            category = canonical_category_iri(key.removeprefix(prefix))
+            return measure, unit, (("forCountedBusinessCategory", category),)
+    for group, local in POI_IRIS.items():
+        dimensions = (("forPOIGroup", f"{TSVO_NS}{local}"),)
+        if key == f"distance_to_nearest_{group}_m":
+            return "NearestAttractionDistance", "m", dimensions
+        for km in (2, 5):
+            if key == f"count_{group}_within_{km}km":
+                return "POIGroupSpecificAttractionCount", "POIs", (
+                    *dimensions, ("usesDistanceBand", f"{TSVO_NS}DistanceBand_{km}km"),
+                )
+    raise ExportError(f"No TSVO measure mapping is configured for component evidence '{key}'.")
