@@ -309,6 +309,7 @@ class OntologyRuleProvider(RuleProvider):
             provider_type="ontology",
             effective_from=eff_from_list[0] if eff_from_list else None,
             effective_to=eff_to_list[0] if eff_to_list else None,
+            rule_set_iri=rule_iri,
         )
 
     @staticmethod
