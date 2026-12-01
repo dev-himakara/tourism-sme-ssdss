@@ -14,6 +14,24 @@ class ExportError(ValueError):
 
 
 @dataclass(frozen=True)
+class SpatialObservationInput:
+    """Raw numeric input observation traced as used by an active scoring criterion."""
+    gn_id: str
+    input_key: str
+    numeric_value: float
+    criterion_id: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class CompetitionRelationshipInput:
+    """Category-level competition or complementarity link from the resolved RuleSet."""
+    relationship_kind: str  # "direct_competition" or "complementary"
+    focal_category: str
+    related_category: str
+    relationship_iri: Optional[str] = None
+
+
+@dataclass(frozen=True)
 class EvaluationExportContext:
     run_id: str
     run_timestamp: datetime
@@ -22,6 +40,10 @@ class EvaluationExportContext:
     rule_set_iri: Optional[str]
     scenario_id: str
     scenario_version: str
+    rule_set_id: Optional[str] = None
+    rule_set_version: Optional[str] = None
+    spatial_observations: Tuple[SpatialObservationInput, ...] = ()
+    competition_relationships: Tuple[CompetitionRelationshipInput, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -57,6 +79,10 @@ class TSVOResultsPayload:
     readiness_policy_version: str
     scored_records: Tuple[ScoredGNRecord, ...]
     readiness_outcomes: Tuple[ReadinessOutcomeRecord, ...]
+    rule_set_id: Optional[str] = None
+    rule_set_version: Optional[str] = None
+    spatial_observations: Tuple[SpatialObservationInput, ...] = ()
+    competition_relationships: Tuple[CompetitionRelationshipInput, ...] = ()
 
 
 def _require_non_empty(value: Optional[str], field_name: str) -> str:
@@ -165,6 +191,71 @@ def build_export_payload(
                 f"READY_FOR_SCORING GNs missing from AggregationResult: {sorted(missing_ready)}"
             )
 
+    # Validate traced spatial observations (only for READY_FOR_SCORING GNs; no NaN/Inf/conflicts)
+    validated_observations: List[SpatialObservationInput] = []
+    seen_obs: Dict[Tuple[str, str], float] = {}
+    for obs in getattr(ctx, "spatial_observations", ()) or ():
+        obs_gn = _require_non_empty(obs.gn_id, "spatial_observation.gn_id")
+        obs_key = _require_non_empty(obs.input_key, "spatial_observation.input_key")
+        if obs_gn in withheld_gn_ids or obs_gn not in ready_gn_ids:
+            raise ExportError(
+                f"Cannot link spatial observation '{obs_key}' for non-ready/withheld GN '{obs_gn}' as scoring evidence."
+            )
+        if obs.numeric_value is None or pd.isna(obs.numeric_value):
+            raise ExportError(f"Missing numeric value for spatial observation '{obs_key}' on GN '{obs_gn}'.")
+        num_val = float(obs.numeric_value)
+        if not math.isfinite(num_val):
+            raise ExportError(
+                f"Non-finite numeric value '{num_val}' for spatial observation '{obs_key}' on GN '{obs_gn}'."
+            )
+        obs_identity = (obs_gn, obs_key)
+        if obs_identity in seen_obs:
+            if seen_obs[obs_identity] != num_val:
+                raise ExportError(
+                    f"Conflicting values for spatial observation '{obs_key}' on GN '{obs_gn}': "
+                    f"{seen_obs[obs_identity]} vs {num_val}."
+                )
+            continue
+        seen_obs[obs_identity] = num_val
+        validated_observations.append(
+            SpatialObservationInput(
+                gn_id=obs_gn,
+                input_key=obs_key,
+                numeric_value=num_val,
+                criterion_id=obs.criterion_id.strip() if isinstance(obs.criterion_id, str) and obs.criterion_id.strip() else None,
+            )
+        )
+
+    # Validate and deduplicate competition relationships
+    raw_rels = getattr(ctx, "competition_relationships", ()) or ()
+    rule_set_id = ctx.rule_set_id.strip() if isinstance(ctx.rule_set_id, str) and ctx.rule_set_id.strip() else None
+    rule_set_version = ctx.rule_set_version.strip() if isinstance(ctx.rule_set_version, str) and ctx.rule_set_version.strip() else None
+    validated_rels: List[CompetitionRelationshipInput] = []
+    seen_rels = set()
+    for rel in raw_rels:
+        kind = _require_non_empty(rel.relationship_kind, "competition_relationship.relationship_kind")
+        if kind not in ("direct_competition", "complementary"):
+            raise ExportError(f"Unsupported competition relationship kind '{kind}'.")
+        focal = _require_non_empty(rel.focal_category, "competition_relationship.focal_category")
+        related = _require_non_empty(rel.related_category, "competition_relationship.related_category")
+        rel_iri = rel.relationship_iri.strip() if isinstance(rel.relationship_iri, str) and rel.relationship_iri.strip() else None
+        if rel_iri is None and (rule_set_id is None or rule_set_version is None):
+            raise ExportError(
+                "Projected CompetitionRelationship records require non-empty rule_set_id and rule_set_version."
+            )
+        rel_key = (kind, focal, related, rel_iri)
+        if rel_key in seen_rels:
+            continue
+        seen_rels.add(rel_key)
+        validated_rels.append(
+            CompetitionRelationshipInput(
+                relationship_kind=kind,
+                focal_category=focal,
+                related_category=related,
+                relationship_iri=rel_iri,
+            )
+        )
+
     return TSVOResultsPayload(
         run_id=run_id,
         run_timestamp=ctx.run_timestamp,
@@ -177,4 +268,8 @@ def build_export_payload(
         readiness_policy_version=policy_version,
         scored_records=tuple(scored_records),
         readiness_outcomes=tuple(readiness_outcomes),
+        rule_set_id=rule_set_id,
+        rule_set_version=rule_set_version,
+        spatial_observations=tuple(validated_observations),
+        competition_relationships=tuple(validated_rels),
     )

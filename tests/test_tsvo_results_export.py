@@ -416,3 +416,298 @@ def test_real_weligama_snapshot_export_and_cli(tmp_path):
 
     # Query B on ready GN LK3239005 returns zero rows
     assert list(g.query(QUERY_B_TEMPLATE % "LK3239005")) == []
+
+
+QUERY_OBS_TEMPLATE = """
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX res:  <https://www.ruh.ac.lk/ontology/tsvo-results#>
+
+SELECT ?obs ?measureType ?value ?unit ?gn ?dsId
+WHERE {
+  ?assess a res:MCDAAssessment ;
+          tsvo:assessesGNDivision tsvo:GN_%s ;
+          tsvo:usesMeasure ?obs .
+  ?obs a tsvo:SpatialMeasureObservation ;
+       tsvo:observedFor ?gn ;
+       tsvo:hasMeasureType ?measureType ;
+       tsvo:hasNumericValue ?value ;
+       tsvo:hasUnit ?unit ;
+       tsvo:computedFromDataset ?ds .
+  ?ds tsvo:hasDatasetVersionIdentifier ?dsId .
+}
+"""
+
+QUERY_COMP_TEMPLATE = """
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX res:  <https://www.ruh.ac.lk/ontology/tsvo-results#>
+
+SELECT ?rel ?relType ?focal ?related ?relId ?ruleSet
+WHERE {
+  ?run a tsvo:ModelRun ;
+       res:resolvedCompetitionRelationship ?rel .
+  ?rel a ?relType ;
+       tsvo:hasFocalCategory ?focal ;
+       tsvo:hasRelatedBusinessCategory ?related ;
+       tsvo:hasRelationshipIdentifier ?relId ;
+       res:derivedFromRuleSet ?ruleSet .
+}
+"""
+
+
+def test_i_spatial_observations_and_zero_preserved_sparql(tmp_path):
+    df = pd.DataFrame([
+        _row("GN1", distance_to_main_road_m=0.0, distance_to_bus_station_m=500.0, business_density_Accommodation=1.0),
+        _row("GN2", distance_to_main_road_m=200.0, distance_to_bus_station_m=1000.0, business_density_Accommodation=4.0),
+        _row("GN3", data_quality_flag="LIMITED_BUSINESS_COVERAGE", distance_to_main_road_m=150.0),
+    ])
+    wf = SuitabilityWorkflow.create_default("ontology")
+    ttl_path = tmp_path / "obs.ttl"
+    res = wf.evaluate(
+        LoadResult(df, "mem.csv", "1.0.0"),
+        _quality(total=3, run_id="snap_obs_1"),
+        "Accommodation",
+        scenario_id="baseline_equal_weight_v2",
+        run_id="run_obs_1",
+        export_ttl_path=ttl_path,
+    )
+    assert res.readiness_report.count_ready == 2
+    assert res.readiness_report.count_insufficient_evidence == 1
+
+    g = _parse_ttl(ttl_path)
+    obs_subjects = list(g.subjects(RDF.type, rdflib.URIRef(f"{TSVO_NS}SpatialMeasureObservation")))
+    assert len(obs_subjects) == 4  # 2 ready GNs * 2 accessibility inputs
+
+    rows_gn1 = list(g.query(QUERY_OBS_TEMPLATE % "GN1"))
+    assert len(rows_gn1) == 2
+    by_type = {str(r.measureType): (Decimal(str(r.value)), str(r.unit), str(r.gn), str(r.dsId)) for r in rows_gn1}
+    assert by_type[f"{TSVO_NS}NearestMainRoadDistance"] == (Decimal("0.0"), "m", f"{TSVO_NS}GN_GN1", "snap_obs_1")
+    assert by_type[f"{TSVO_NS}NearestBusStationDistance"] == (Decimal("500.0"), "m", f"{TSVO_NS}GN_GN1", "snap_obs_1")
+
+    # Withheld GN3 has no MCDAAssessment and no SpatialMeasureObservation
+    assert list(g.query(QUERY_OBS_TEMPLATE % "GN3")) == []
+    assert list(g.subjects(rdflib.URIRef(f"{TSVO_NS}observedFor"), rdflib.URIRef(f"{TSVO_NS}GN_GN3"))) == []
+
+
+def test_j_competition_relationships_from_resolved_ruleset(tmp_path):
+    from tourism_ssdss.knowledge.ontology_rule_provider import OntologyRuleProvider
+
+    rule_set = OntologyRuleProvider().resolve_rules("Accommodation")
+    df = pd.DataFrame([
+        _row("GN1", business_density_Accommodation=1.0),
+        _row("GN2", business_density_Accommodation=4.0),
+    ])
+    wf = SuitabilityWorkflow.create_default("ontology")
+    ttl_path = tmp_path / "comp.ttl"
+    wf.evaluate(
+        LoadResult(df, "mem.csv", "1.0.0"),
+        _quality(total=2, run_id="snap_comp_1"),
+        "Accommodation",
+        scenario_id="baseline_equal_weight_v2",
+        run_id="run_comp_1",
+        export_ttl_path=ttl_path,
+    )
+    g = _parse_ttl(ttl_path)
+    rows = list(g.query(QUERY_COMP_TEMPLATE))
+
+    expected_pairs = {
+        (f"{TSVO_NS}DirectCompetitionRelationship", f"{TSVO_NS}Accommodation", f"{TSVO_NS}Accommodation"),
+        (f"{TSVO_NS}ComplementaryRelationship", f"{TSVO_NS}Accommodation", f"{TSVO_NS}ActivityTour"),
+        (f"{TSVO_NS}ComplementaryRelationship", f"{TSVO_NS}Accommodation", f"{TSVO_NS}FoodBeverage"),
+        (f"{TSVO_NS}ComplementaryRelationship", f"{TSVO_NS}Accommodation", f"{TSVO_NS}RetailHandicrafts"),
+    }
+    assert len(rows) == len(rule_set.direct_competitor_categories) + len(rule_set.complementary_business_categories)
+    actual_pairs = {(str(r.relType), str(r.focal), str(r.related)) for r in rows}
+    assert actual_pairs == expected_pairs
+    assert all(str(r.ruleSet) == rule_set.rule_set_iri for r in rows)
+
+    # Ensure MarketStructureAssessment / usesCompetitionRelationship / confidence / justification are absent
+    forbidden_comp_terms = {
+        rdflib.URIRef(f"{TSVO_NS}MarketStructureAssessment"),
+        rdflib.URIRef(f"{TSVO_NS}usesCompetitionRelationship"),
+        rdflib.URIRef(f"{TSVO_NS}IndirectCompetitionRelationship"),
+        rdflib.URIRef(f"{TSVO_NS}hasConfidenceLevel"),
+        rdflib.URIRef(f"{TSVO_NS}hasJustification"),
+    }
+    for _, p, o in g:
+        assert p not in forbidden_comp_terms
+        assert o not in forbidden_comp_terms
+
+
+def test_k_cross_scenario_reuse_and_snapshot_isolation(tmp_path):
+    df = pd.DataFrame([
+        _row("GN1", distance_to_main_road_m=120.0, business_density_Accommodation=1.0),
+        _row("GN2", distance_to_main_road_m=340.0, business_density_Accommodation=4.0),
+    ])
+    wf = SuitabilityWorkflow.create_default("ontology")
+    p1 = tmp_path / "s1.ttl"
+    p2 = tmp_path / "s2.ttl"
+    p3 = tmp_path / "snap2.ttl"
+
+    wf.evaluate(
+        LoadResult(df, "mem.csv", "1.0.0"),
+        _quality(total=2, run_id="snap_shared"),
+        "Accommodation",
+        scenario_id="baseline_equal_weight_v2",
+        run_id="run_s1",
+        export_ttl_path=p1,
+    )
+    wf.evaluate(
+        LoadResult(df, "mem.csv", "1.0.0"),
+        _quality(total=2, run_id="snap_shared"),
+        "Accommodation",
+        scenario_id="accessibility_focused_v2" if (CONFIGS_DIR / "scenarios" / "accessibility_focused_v2.yaml").exists() else "baseline_equal_weight_v2",
+        run_id="run_s2",
+        export_ttl_path=p2,
+    )
+    wf.evaluate(
+        LoadResult(df, "mem.csv", "1.0.0"),
+        _quality(total=2, run_id="snap_other"),
+        "Accommodation",
+        scenario_id="baseline_equal_weight_v2",
+        run_id="run_s1",
+        export_ttl_path=p3,
+    )
+
+    g1 = _parse_ttl(p1)
+    g2 = _parse_ttl(p2)
+    g3 = _parse_ttl(p3)
+
+    obs_1 = set(g1.subjects(RDF.type, rdflib.URIRef(f"{TSVO_NS}SpatialMeasureObservation")))
+    obs_2 = set(g2.subjects(RDF.type, rdflib.URIRef(f"{TSVO_NS}SpatialMeasureObservation")))
+    obs_3 = set(g3.subjects(RDF.type, rdflib.URIRef(f"{TSVO_NS}SpatialMeasureObservation")))
+    assert obs_1 == obs_2
+    assert obs_1.isdisjoint(obs_3)
+
+    comp_1 = set(g1.subjects(RDF.type, rdflib.URIRef(f"{TSVO_NS}ComplementaryRelationship")))
+    comp_2 = set(g2.subjects(RDF.type, rdflib.URIRef(f"{TSVO_NS}ComplementaryRelationship")))
+    assert comp_1 == comp_2
+
+    mcda_1 = set(g1.subjects(RDF.type, rdflib.URIRef(f"{RES_NS}MCDAAssessment")))
+    mcda_2 = set(g2.subjects(RDF.type, rdflib.URIRef(f"{RES_NS}MCDAAssessment")))
+    assert mcda_1.isdisjoint(mcda_2)
+
+
+def test_l_unsupported_input_and_withheld_observation_rejected():
+    from tourism_ssdss.export.adapter import SpatialObservationInput, TSVOResultsPayload
+    from tourism_ssdss.export.tsvo_graph import TSVOGraphBuilder
+
+    df = pd.DataFrame([
+        _row("GN1", business_density_Accommodation=1.0),
+        _row("GN2", business_density_Accommodation=4.0),
+        _row("GN3", data_quality_flag="LIMITED_BUSINESS_COVERAGE"),
+    ])
+    wf = SuitabilityWorkflow.create_default("ontology")
+    res = wf.evaluate(
+        LoadResult(df, "mem.csv", "1.0.0"),
+        _quality(total=3, run_id="snap_err"),
+        "Accommodation",
+        scenario_id="baseline_equal_weight_v2",
+    )
+
+    # 1. Withheld GN observation rejected
+    bad_ctx_withheld = EvaluationExportContext(
+        run_id="r1",
+        run_timestamp=res.export_context.run_timestamp,
+        dataset_version_id="snap_err",
+        business_category="Accommodation",
+        rule_set_iri=res.export_context.rule_set_iri,
+        scenario_id="baseline_equal_weight_v2",
+        scenario_version="2.0.0",
+        spatial_observations=(SpatialObservationInput("GN3", "distance_to_main_road_m", 100.0),),
+    )
+    with pytest.raises(ExportError, match="withheld"):
+        build_export_payload(res, context=bad_ctx_withheld)
+
+    # 2. NaN observation rejected
+    bad_ctx_nan = EvaluationExportContext(
+        run_id="r1",
+        run_timestamp=res.export_context.run_timestamp,
+        dataset_version_id="snap_err",
+        business_category="Accommodation",
+        rule_set_iri=res.export_context.rule_set_iri,
+        scenario_id="baseline_equal_weight_v2",
+        scenario_version="2.0.0",
+        spatial_observations=(SpatialObservationInput("GN1", "distance_to_main_road_m", float("nan")),),
+    )
+    with pytest.raises(ExportError, match="Missing numeric value"):
+        build_export_payload(res, context=bad_ctx_nan)
+
+    # 3. Conflicting observation values rejected
+    bad_ctx_conflict = EvaluationExportContext(
+        run_id="r1",
+        run_timestamp=res.export_context.run_timestamp,
+        dataset_version_id="snap_err",
+        business_category="Accommodation",
+        rule_set_iri=res.export_context.rule_set_iri,
+        scenario_id="baseline_equal_weight_v2",
+        scenario_version="2.0.0",
+        spatial_observations=(
+            SpatialObservationInput("GN1", "distance_to_main_road_m", 100.0),
+            SpatialObservationInput("GN1", "distance_to_main_road_m", 200.0),
+        ),
+    )
+    with pytest.raises(ExportError, match="Conflicting values"):
+        build_export_payload(res, context=bad_ctx_conflict)
+
+    # 4. Unsupported input_key rejected by graph builder
+    bad_payload = TSVOResultsPayload(
+        run_id="r1",
+        run_timestamp=datetime.now(timezone.utc),
+        dataset_version_id="snap_err",
+        business_category="Accommodation",
+        rule_set_iri=f"{DEC_NS}AccommodationRuleSet_v0_1",
+        scenario_id="baseline_equal_weight_v2",
+        scenario_version="2.0.0",
+        readiness_policy_id="accommodation_readiness",
+        readiness_policy_version="1.0.0",
+        scored_records=(),
+        readiness_outcomes=(),
+        spatial_observations=(SpatialObservationInput("GN1", "unmapped_col", 12.0),),
+    )
+    with pytest.raises(ExportError, match="Unsupported spatial observation input_key"):
+        TSVOGraphBuilder().build(bad_payload)
+
+
+def test_m_real_weligama_dataset_observations_and_competition_sparql(tmp_path):
+    dataset_path = PROJECT_ROOT / "data" / "processed" / "gn_master_dataset" / "gn_master_dataset.csv"
+    if not dataset_path.exists():
+        pytest.skip("Real Weligama master dataset not available.")
+
+    ttl_path = tmp_path / "weligama_ext.ttl"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(PROJECT_ROOT / "scripts" / "run_suitability_workflow.py"),
+            "--business-category", "Accommodation",
+            "--scenario-id", "baseline_equal_weight_v2",
+            "--dataset-path", str(dataset_path),
+            "--run-id", "run_weligama_ext_test",
+            "--export-ttl",
+            "--export-path", str(ttl_path),
+        ],
+        cwd=PROJECT_ROOT,
+        text=True,
+        capture_output=True,
+    )
+    assert proc.returncode == 0, proc.stderr
+    g = _parse_ttl(ttl_path)
+
+    obs_subjects = list(g.subjects(RDF.type, rdflib.URIRef(f"{TSVO_NS}SpatialMeasureObservation")))
+    assert len(obs_subjects) == 94  # 47 ready GNs * 2 accessibility inputs
+
+    comp_rows = list(g.query(QUERY_COMP_TEMPLATE))
+    assert len(comp_rows) == 4
+
+    # Verify LK3239005 values match the CSV
+    raw_df = pd.read_csv(dataset_path)
+    lk_row = raw_df[raw_df["gn_id"] == "LK3239005"].iloc[0]
+    obs_rows = list(g.query(QUERY_OBS_TEMPLATE % "LK3239005"))
+    assert len(obs_rows) == 2
+    by_type = {str(r.measureType): Decimal(str(r.value)) for r in obs_rows}
+    assert by_type[f"{TSVO_NS}NearestMainRoadDistance"] == Decimal(str(lk_row["distance_to_main_road_m"]))
+    assert by_type[f"{TSVO_NS}NearestBusStationDistance"] == Decimal(str(lk_row["distance_to_bus_station_m"]))
+
+    # Withheld Thudella (LK3239220) has 0 observations linked as scoring evidence
+    assert list(g.query(QUERY_OBS_TEMPLATE % "LK3239220")) == []
+

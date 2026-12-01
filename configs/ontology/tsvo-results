@@ -18,6 +18,9 @@
         <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#CategorySpecificAssessment"/>
     </Declaration>
     <Declaration>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#CompetitionRelationship"/>
+    </Declaration>
+    <Declaration>
         <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#DatasetVersion"/>
     </Declaration>
     <Declaration>
@@ -36,6 +39,9 @@
         <Class IRI="#ReadinessIssue"/>
     </Declaration>
     <Declaration>
+        <ObjectProperty IRI="#derivedFromRuleSet"/>
+    </Declaration>
+    <Declaration>
         <ObjectProperty IRI="#generatedByMCDARun"/>
     </Declaration>
     <Declaration>
@@ -43,6 +49,9 @@
     </Declaration>
     <Declaration>
         <ObjectProperty IRI="#readinessOutcomeOfRun"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#resolvedCompetitionRelationship"/>
     </Declaration>
     <Declaration>
         <ObjectProperty IRI="#usedDatasetVersion"/>
@@ -143,6 +152,10 @@
         </DataMaxCardinality>
     </SubClassOf>
     <ObjectPropertyDomain>
+        <ObjectProperty IRI="#derivedFromRuleSet"/>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#CompetitionRelationship"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
         <ObjectProperty IRI="#generatedByMCDARun"/>
         <Class IRI="#MCDAAssessment"/>
     </ObjectPropertyDomain>
@@ -155,6 +168,10 @@
         <Class IRI="#EvidenceReadinessOutcome"/>
     </ObjectPropertyDomain>
     <ObjectPropertyDomain>
+        <ObjectProperty IRI="#resolvedCompetitionRelationship"/>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#ModelRun"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
         <ObjectProperty IRI="#usedDatasetVersion"/>
         <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#ModelRun"/>
     </ObjectPropertyDomain>
@@ -162,6 +179,10 @@
         <ObjectProperty IRI="#usedDecisionRuleSet"/>
         <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#ModelRun"/>
     </ObjectPropertyDomain>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#derivedFromRuleSet"/>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo-decision-knowledge#CategoryDecisionRuleSet"/>
+    </ObjectPropertyRange>
     <ObjectPropertyRange>
         <ObjectProperty IRI="#generatedByMCDARun"/>
         <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#ModelRun"/>
@@ -173,6 +194,10 @@
     <ObjectPropertyRange>
         <ObjectProperty IRI="#readinessOutcomeOfRun"/>
         <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#ModelRun"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#resolvedCompetitionRelationship"/>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#CompetitionRelationship"/>
     </ObjectPropertyRange>
     <ObjectPropertyRange>
         <ObjectProperty IRI="#usedDatasetVersion"/>
