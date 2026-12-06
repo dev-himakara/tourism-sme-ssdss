@@ -1,0 +1,81 @@
+"""HTTP API for starting and retrieving suitability evaluations."""
+
+from collections.abc import Callable
+from contextlib import asynccontextmanager
+from dataclasses import asdict
+from uuid import UUID
+
+import psycopg
+from fastapi import FastAPI, HTTPException, Request, Response
+from pydantic import BaseModel, Field
+
+from tourism_ssdss.application.catalogue import DS_ID_PATTERN, MODELS, Division, load_divisions
+from tourism_ssdss.application.jobs import JobStore
+from tourism_ssdss.application.settings import boundary_path, required_env
+
+
+class EvaluationRequest(BaseModel):
+    ds_id: str = Field(pattern=DS_ID_PATTERN)
+    business_category: str = Field(min_length=1, max_length=80)
+
+
+def create_app(
+    store: JobStore | None = None,
+    catalogue_loader: Callable[[], dict[str, Division]] | None = None,
+) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(api: FastAPI):
+        api.state.jobs = store if store is not None else JobStore(required_env("DSS_JOBS_DSN"))
+        api.state.divisions = catalogue_loader() if catalogue_loader else load_divisions(boundary_path(3))
+        yield
+
+    api = FastAPI(title="Tourism SME Suitability API", lifespan=lifespan)
+
+    @api.exception_handler(psycopg.Error)
+    async def database_unavailable(request: Request, exc: psycopg.Error):
+        from fastapi.responses import JSONResponse
+
+        return JSONResponse(status_code=503, content={"detail": "The evaluation database is unavailable."})
+
+    @api.get("/api/ds-divisions")
+    def divisions(request: Request):
+        ordered = sorted(request.app.state.divisions.values(), key=lambda item: (item.district, item.name, item.ds_id))
+        return [asdict(item) for item in ordered]
+
+    @api.get("/api/business-categories")
+    def categories():
+        return [{"id": model.business_category, "label": model.business_category} for model in MODELS.values()]
+
+    @api.post("/api/evaluations", status_code=202)
+    def start_evaluation(body: EvaluationRequest, request: Request, response: Response):
+        division = request.app.state.divisions.get(body.ds_id)
+        if division is None:
+            raise HTTPException(422, "Select a DS division from the catalogue.")
+        model = MODELS.get(body.business_category)
+        if model is None:
+            raise HTTPException(422, "The selected business category is unavailable.")
+        job = request.app.state.jobs.enqueue(division, model)
+        response.headers["Location"] = f"/api/evaluations/{job['id']}"
+        return job
+
+    @api.get("/api/evaluations/{evaluation_id}")
+    def evaluation(evaluation_id: UUID, request: Request, response: Response):
+        job = request.app.state.jobs.get(evaluation_id)
+        if job is None:
+            raise HTTPException(404, "Evaluation not found.")
+        response.headers["Cache-Control"] = "no-store"
+        return job
+
+    @api.get("/api/evaluations/{evaluation_id}/results")
+    def results(evaluation_id: UUID, request: Request):
+        job = request.app.state.jobs.get(evaluation_id, include_result=True)
+        if job is None:
+            raise HTTPException(404, "Evaluation not found.")
+        if job["status"] != "completed":
+            raise HTTPException(409, "This evaluation has no completed result.")
+        return job["result"]
+
+    return api
+
+
+app = create_app()

@@ -125,6 +125,7 @@ class SuitabilityWorkflow:
         *,
         scenarios_dir: Optional[Path] = None,
         feature_definitions_path: Optional[Path] = None,
+        assessment_service: AssessmentService | None = None,
     ) -> "SuitabilityWorkflow":
         """Build a standard workflow wired with the ontology (default) or YAML rule provider."""
         if isinstance(rule_provider, str):
@@ -146,6 +147,7 @@ class SuitabilityWorkflow:
                 WeightResolver(),
                 WeightedSumAggregationEngine(),
             ),
+            assessment_service=assessment_service,
         )
 
     def __init__(

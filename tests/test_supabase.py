@@ -5,16 +5,63 @@ import re
 import sys
 from types import SimpleNamespace
 from unittest.mock import MagicMock
+from uuid import uuid4
 
 import pandas as pd
 import pytest
 
 from scripts import run_suitability_workflow as runner
+from tourism_ssdss.application import worker
 from tourism_ssdss.data.config import load_schema_config
 from tourism_ssdss.data.repository import SnapshotRepository
 from tourism_ssdss.data.supabase import SupabaseBatchError, load_supabase_dataset
 from tourism_ssdss.utils.paths import PROJECT_ROOT
-from tourism_ssdss.workflow import SuitabilityWorkflow
+from tourism_ssdss.workflow import AssessmentService, SuitabilityWorkflow
+
+
+def test_web_worker_captures_published_run_and_persists_assessment(db, monkeypatch, tmp_path):
+    repository = SnapshotRepository(tmp_path / "snapshots")
+    workflow = SuitabilityWorkflow.create_default(assessment_service=AssessmentService(repository))
+    store = MagicMock()
+    job = {
+        "id": uuid4(),
+        "ds_id": db.ds_id,
+        "business_category": "Accommodation",
+        "rule_set_version": "0.2.0",
+        "scenario_id": "baseline_equal_weight_v3",
+    }
+    publish = MagicMock(return_value=db.run_id)
+    monkeypatch.setattr(worker, "collect_and_publish", publish)
+    monkeypatch.setattr(worker, "pipeline_root", lambda: PROJECT_ROOT)
+
+    worker.process_job(store, db.connection, job, workflow, repository, "test-connection")
+
+    publish.assert_called_once_with(db.ds_id)
+    transitions = store.advance.call_args_list
+    assert [call.args[2:] for call in transitions] == [
+        ("collecting", "capturing"), ("capturing", "scoring"), ("scoring", "completed"),
+    ]
+    assert transitions[0].kwargs["pipeline_run_id"] == db.run_id
+    payload = transitions[-1].kwargs["result"]
+    assert payload["snapshot_id"] == transitions[1].kwargs["snapshot_id"]
+    assert payload["pipeline_run_id"] == db.run_id
+    assert [row["gn_id"] for row in payload["divisions"]] == ["GN1", "GN2", "GN3"]
+    assert payload["divisions"][-1]["score"] is None
+    assert payload["divisions"][-1]["reason_codes"]
+
+
+def test_web_worker_fails_when_the_published_run_is_replaced(db, monkeypatch, tmp_path):
+    repository = SnapshotRepository(tmp_path / "snapshots")
+    workflow = SuitabilityWorkflow.create_default(assessment_service=AssessmentService(repository))
+    store = MagicMock()
+    job = {"id": uuid4(), "ds_id": db.ds_id}
+    monkeypatch.setattr(worker, "collect_and_publish", lambda ds_id: "REPLACED-RUN")
+    monkeypatch.setattr(worker, "pipeline_root", lambda: PROJECT_ROOT)
+
+    worker.process_job(store, db.connection, job, workflow, repository, "test-connection")
+
+    store.advance.assert_called_with(db.connection, job["id"], "capturing", "failed", error_code="capture_failed")
+    assert not repository.list_snapshots()
 
 
 @pytest.fixture

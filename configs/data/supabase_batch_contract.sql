@@ -2,9 +2,9 @@
 BEGIN;
 
 ALTER TABLE public.sme_businesses
-    ADD COLUMN pipeline_run_id text REFERENCES public.pipeline_runs (pipeline_run_id);
+    ADD COLUMN IF NOT EXISTS pipeline_run_id text REFERENCES public.pipeline_runs (pipeline_run_id);
 ALTER TABLE public.ds_poi_attractions
-    ADD COLUMN pipeline_run_id text REFERENCES public.pipeline_runs (pipeline_run_id);
+    ADD COLUMN IF NOT EXISTS pipeline_run_id text REFERENCES public.pipeline_runs (pipeline_run_id);
 
 CREATE TABLE public.dss_published_batches (
     ds_id text PRIMARY KEY REFERENCES public.admin_ds_divisions (ds_id),

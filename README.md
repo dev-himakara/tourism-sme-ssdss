@@ -1,5 +1,7 @@
 # Tourism SME Spatial Suitability DSS - Data Layer
 
+For the integrated collection, evaluation, and frontend workflow, see the [web evaluation setup](docs/web-evaluation.md).
+
 This project implements the data layer for an academic research Decision Support System (DSS) called the Tourism SME Spatial Suitability DSS. It handles the loading, validation, and snapshotting of GN (Grama Niladhari) division datasets.
 
 ## Setup and Installation
