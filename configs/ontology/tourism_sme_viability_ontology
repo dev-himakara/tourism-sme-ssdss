@@ -6,7 +6,7 @@
      xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
      xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
      ontologyIRI="https://www.ruh.ac.lk/ontology/tsvo"
-     versionIRI="https://www.ruh.ac.lk/ontology/tsvo/1.0.0">
+     versionIRI="https://www.ruh.ac.lk/ontology/tsvo/1.2.0">
     <Prefix name="" IRI="http://www.semanticweb.org/ktec/ontologies/2026/8/untitled-ontology-6/"/>
     <Prefix name="owl" IRI="http://www.w3.org/2002/07/owl#"/>
     <Prefix name="rdf" IRI="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/>
@@ -24,7 +24,7 @@
     </Annotation>
     <Annotation>
         <AnnotationProperty abbreviatedIRI="owl:versionInfo"/>
-        <Literal>V1.0</Literal>
+        <Literal>V1.2</Literal>
     </Annotation>
     <Annotation>
         <AnnotationProperty IRI="#Author"/>
@@ -593,20 +593,6 @@
     <SubClassOf>
         <Class IRI="#AccessibilityAssessment"/>
         <ObjectSomeValuesFrom>
-            <ObjectProperty IRI="#hasAccessibilityStatus"/>
-            <Class IRI="#AccessibilityStatus"/>
-        </ObjectSomeValuesFrom>
-    </SubClassOf>
-    <SubClassOf>
-        <Class IRI="#AccessibilityAssessment"/>
-        <ObjectSomeValuesFrom>
-            <ObjectProperty IRI="#usesAccessibilityThreshold"/>
-            <Class IRI="#AccessibilityThreshold"/>
-        </ObjectSomeValuesFrom>
-    </SubClassOf>
-    <SubClassOf>
-        <Class IRI="#AccessibilityAssessment"/>
-        <ObjectSomeValuesFrom>
             <ObjectProperty IRI="#usesMeasure"/>
             <Class IRI="#SpatialMeasureObservation"/>
         </ObjectSomeValuesFrom>
@@ -804,27 +790,6 @@
     <SubClassOf>
         <Class IRI="#MarketStructureAssessment"/>
         <ObjectSomeValuesFrom>
-            <ObjectProperty IRI="#hasAgglomerationStatus"/>
-            <Class IRI="#AgglomerationStatus"/>
-        </ObjectSomeValuesFrom>
-    </SubClassOf>
-    <SubClassOf>
-        <Class IRI="#MarketStructureAssessment"/>
-        <ObjectSomeValuesFrom>
-            <ObjectProperty IRI="#hasCompetitorSaturationStatus"/>
-            <Class IRI="#CompetitorSaturationStatus"/>
-        </ObjectSomeValuesFrom>
-    </SubClassOf>
-    <SubClassOf>
-        <Class IRI="#MarketStructureAssessment"/>
-        <ObjectSomeValuesFrom>
-            <ObjectProperty IRI="#hasMarketBalanceStatus"/>
-            <Class IRI="#MarketBalanceStatus"/>
-        </ObjectSomeValuesFrom>
-    </SubClassOf>
-    <SubClassOf>
-        <Class IRI="#MarketStructureAssessment"/>
-        <ObjectSomeValuesFrom>
             <ObjectProperty IRI="#usesCompetitionRelationship"/>
             <Class IRI="#CompetitionRelationship"/>
         </ObjectSomeValuesFrom>
@@ -968,13 +933,6 @@
     <SubClassOf>
         <Class IRI="#TourismLocationAssessment"/>
         <ObjectSomeValuesFrom>
-            <ObjectProperty IRI="#hasTourismLocationStatus"/>
-            <Class IRI="#TourismLocationStatus"/>
-        </ObjectSomeValuesFrom>
-    </SubClassOf>
-    <SubClassOf>
-        <Class IRI="#TourismLocationAssessment"/>
-        <ObjectSomeValuesFrom>
             <ObjectProperty IRI="#usesMeasure"/>
             <Class IRI="#SpatialMeasureObservation"/>
         </ObjectSomeValuesFrom>
@@ -1044,13 +1002,6 @@
         <ObjectSomeValuesFrom>
             <ObjectProperty IRI="#generatedByModelRun"/>
             <Class IRI="#ModelRun"/>
-        </ObjectSomeValuesFrom>
-    </SubClassOf>
-    <SubClassOf>
-        <Class IRI="#ViabilityAssessment"/>
-        <ObjectSomeValuesFrom>
-            <ObjectProperty IRI="#hasViabilityTier"/>
-            <Class IRI="#ViabilityTier"/>
         </ObjectSomeValuesFrom>
     </SubClassOf>
     <SubClassOf>
@@ -2606,7 +2557,7 @@
     </AnnotationAssertion>
     <AnnotationAssertion>
         <AnnotationProperty abbreviatedIRI="rdfs:label"/>
-        <AnonymousIndividual nodeID="_:genid2147483648"/>
+        <AnonymousIndividual nodeID="_:genid2147483651"/>
         <Literal datatypeIRI="http://www.w3.org/2000/01/rdf-schema#Literal">Test GN Division C</Literal>
     </AnnotationAssertion>
     <AnnotationPropertyRange>

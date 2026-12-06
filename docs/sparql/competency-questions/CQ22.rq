@@ -1,0 +1,15 @@
+# CQ22 | FULL | Which categories does the model classify as direct competitors?
+# Returns rule-defined categories for Accommodation, matching the register's expected answer.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX res:  <https://www.ruh.ac.lk/ontology/tsvo-results#>
+
+SELECT DISTINCT ?evaluation ?ruleSet ?relatedCategory
+WHERE {
+  ?evaluation res:usedDecisionRuleSet ?ruleSet .
+  ?evaluation res:resolvedCompetitionRelationship ?relationship .
+  ?relationship a tsvo:DirectCompetitionRelationship ;
+      tsvo:hasFocalCategory tsvo:Accommodation ;
+      tsvo:hasRelatedBusinessCategory ?relatedCategory ;
+      res:derivedFromRuleSet ?ruleSet .
+}
+ORDER BY ?evaluation ?relatedCategory

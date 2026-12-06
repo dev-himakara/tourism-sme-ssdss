@@ -4,6 +4,7 @@ No calculations live here. Legacy snapshot contents and downstream IDs are
 preserved; behaviour corrections can be introduced independently.
 """
 from dataclasses import dataclass
+from collections.abc import Callable
 from datetime import datetime, timezone
 import math
 from pathlib import Path
@@ -11,7 +12,6 @@ from typing import Optional
 import uuid
 
 import pandas as pd
-import yaml
 
 from tourism_ssdss.data.config import load_yaml_config
 from tourism_ssdss.data.config_alignment import assert_no_spatial_drift, ConfigurationDriftError
@@ -25,6 +25,7 @@ from tourism_ssdss.export.adapter import (
     SpatialObservationInput,
 )
 from tourism_ssdss.export.turtle_writer import export_tsvo_results
+from tourism_ssdss.export.assessment_evidence import collect_component_evidence
 from tourism_ssdss.features.category_feature_deriver import FeatureDerivationError
 from tourism_ssdss.features.contracts import (
     GateReport, NormalisedFeatureSet, ReadinessReport, ReadinessStatus,
@@ -32,6 +33,7 @@ from tourism_ssdss.features.contracts import (
 from tourism_ssdss.features.eligibility_normalisation_service import EligibilityAndNormalisationService
 from tourism_ssdss.features.service import FeatureDerivationService
 from tourism_ssdss.knowledge.contracts import DerivationResult, RuleProvider, RuleSet
+from tourism_ssdss.knowledge.gate_rule_provider import detect_gate_config_type
 from tourism_ssdss.knowledge.ontology_rule_provider import OntologyRuleProvider
 from tourism_ssdss.knowledge.yaml_rule_provider import YAMLRuleProvider
 from tourism_ssdss.mcda.aggregation_engine import WeightedSumAggregationEngine
@@ -74,7 +76,11 @@ class AssessmentService:
         snapshot_policy_path: str | Path | None = None,
         dss_config_path: str | Path | None = None,
         snapshots_dir: str | Path | None = None,
+        *,
+        dataset_loader: Callable[[Path], LoadResult] | None = None,
     ) -> AssessmentResult:
+        if dataset_path is not None and dataset_loader is not None:
+            raise ValueError("Supply either dataset_path or dataset_loader, not both.")
         dss_config = Path(dss_config_path) if dss_config_path else PROJECT_ROOT / "config" / "settings.yaml"
         if pipeline_config_path:
             assert_no_spatial_drift(pipeline_config_path=pipeline_config_path, dss_config_path=dss_config)
@@ -94,7 +100,7 @@ class AssessmentService:
         repository = self.repository if self.repository is not None else SnapshotRepository(
             Path(snapshots_dir) if snapshots_dir else DATA_SNAPSHOTS
         )
-        load_result = load_gn_master_dataset(dataset, schema)
+        load_result = load_gn_master_dataset(dataset, schema) if dataset_loader is None else dataset_loader(schema)
         validated_df, quality = validate_gn_dataset(load_result, rules, schema)
         # Preserve existing snapshot data; expose validated_df separately for callers.
         manifest = repository.create_snapshot(
@@ -171,8 +177,11 @@ class SuitabilityWorkflow:
                 business_category=business_category, load_result=load_result,
                 quality_report=quality_report, rule_set_version=rule_set_version,
             )
-            gates, normalised = self.eligibility_service.run_pipeline(derivation, gate_config_file_name)
-            aggregation = self.mcda_service.evaluate_scenario(scenario_id, normalised)
+            scenario = self.mcda_service.scenario_provider.load_scenario(scenario_id)
+            gates, normalised = self.eligibility_service.run_pipeline(
+                derivation, gate_config_file_name, directions=scenario.normalisation_directions,
+            )
+            aggregation = self.mcda_service.evaluate_spec(scenario, normalised)
             return ProcessingResult(derivation, gates, normalised, aggregation)
 
         if quality_report.overall_status == "FAIL" and not self.feature_service.deriver.allow_failed_quality:
@@ -198,72 +207,37 @@ class SuitabilityWorkflow:
         pre_results = self.eligibility_service.evaluate_pre_derivation_readiness(load_result, policy)
         pre_ready_ids = [r.gn_id for r in pre_results if r.status == ReadinessStatus.READY_FOR_SCORING]
 
-        if not pre_ready_ids:
+        derivation = None
+        normalised = None
+        aggregation = None
+        if pre_ready_ids:
+            ready_df = load_result.df[load_result.df["gn_id"].isin(pre_ready_ids)].copy()
+            ready_load = LoadResult(
+                df=ready_df,
+                source_file_path=load_result.source_file_path,
+                schema_version=load_result.schema_version,
+            )
+            derivation = self.feature_service.derive_for_rules(ready_load, quality_report, rule_set)
+            readiness_report = self.eligibility_service.evaluate_post_derivation_readiness(
+                derivation, policy, pre_results,
+            )
+            if readiness_report.count_ready:
+                scenario = self.mcda_service.scenario_provider.load_scenario(scenario_id)
+                normalised = self.eligibility_service.normalise_ready(
+                    derivation, readiness_report, directions=scenario.normalisation_directions,
+                )
+                aggregation = self.mcda_service.evaluate_spec(scenario, normalised)
+        else:
             readiness_report = self.eligibility_service.readiness_evaluator.build_report(
                 policy, pre_results, snapshot_id=resolved_dataset_id,
             )
-            output_df = self._build_assessment_output(readiness_report, None)
-            export_ctx = self._build_export_context(
-                resolved_run_id, run_timestamp, resolved_dataset_id,
-                rule_set, scenario_id, None,
-                load_result=load_result, derivation=None,
-                readiness_report=readiness_report, aggregation=None,
-            )
-            result = ProcessingResult(
-                derivation_result=None,
-                gate_report=None,
-                normalised_features=None,
-                aggregation_result=None,
-                readiness_report=readiness_report,
-                assessment_output=output_df,
-                export_context=export_ctx,
-            )
-            if export_ttl_path is not None:
-                export_tsvo_results(result, export_ttl_path, overwrite=overwrite_export)
-            return result
 
-        ready_df = load_result.df[load_result.df["gn_id"].isin(pre_ready_ids)].copy()
-        ready_load = LoadResult(
-            df=ready_df,
-            source_file_path=load_result.source_file_path,
-            schema_version=load_result.schema_version,
-        )
-        derivation = self.feature_service.derive_features(
-            business_category=business_category, load_result=ready_load,
-            quality_report=quality_report, rule_set_version=rule_set_version,
-        )
-
-        readiness_report = self.eligibility_service.evaluate_post_derivation_readiness(
-            derivation, policy, pre_results,
-        )
-        if readiness_report.count_ready == 0:
-            output_df = self._build_assessment_output(readiness_report, None)
-            export_ctx = self._build_export_context(
-                resolved_run_id, run_timestamp, resolved_dataset_id,
-                rule_set, scenario_id, None,
-                load_result=load_result, derivation=None,
-                readiness_report=readiness_report, aggregation=None,
-            )
-            result = ProcessingResult(
-                derivation_result=derivation,
-                gate_report=None,
-                normalised_features=None,
-                aggregation_result=None,
-                readiness_report=readiness_report,
-                assessment_output=output_df,
-                export_context=export_ctx,
-            )
-            if export_ttl_path is not None:
-                export_tsvo_results(result, export_ttl_path, overwrite=overwrite_export)
-            return result
-
-        normalised = self.eligibility_service.normalise_ready(derivation, readiness_report)
-        aggregation = self.mcda_service.evaluate_scenario(scenario_id, normalised)
         output_df = self._build_assessment_output(readiness_report, aggregation)
         export_ctx = self._build_export_context(
             resolved_run_id, run_timestamp, resolved_dataset_id,
-            rule_set, scenario_id, aggregation.scenario_version,
-            load_result=load_result, derivation=derivation,
+            rule_set, scenario_id, aggregation.scenario_version if aggregation is not None else None,
+            load_result=load_result,
+            derivation=derivation if aggregation is not None else None,
             readiness_report=readiness_report, aggregation=aggregation,
         )
         result = ProcessingResult(
@@ -344,6 +318,13 @@ class SuitabilityWorkflow:
             readiness_report=readiness_report,
             aggregation=aggregation,
         )
+        component_evidence = None
+        if rule_set.component_rules and load_result is not None and readiness_report is not None:
+            component_evidence = collect_component_evidence(
+                rule_set, load_result.df,
+                tuple((row.gn_id, row.ds_id) for row in readiness_report.results),
+                derivation, aggregation,
+            )
         return EvaluationExportContext(
             run_id=run_id,
             run_timestamp=run_timestamp,
@@ -356,6 +337,7 @@ class SuitabilityWorkflow:
             rule_set_version=rule_set.version,
             spatial_observations=spatial_obs,
             competition_relationships=comp_rels,
+            component_evidence=component_evidence,
         )
 
     @staticmethod
@@ -432,10 +414,7 @@ class SuitabilityWorkflow:
 
     def _is_legacy_gate_file(self, config_file_name: str) -> bool:
         path = self.eligibility_service.gate_config_provider.gates_dir / config_file_name
-        if not path.exists():
-            return False
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        return isinstance(data, dict) and "rules" in data and data.get("policy_type") != "evidence_readiness"
+        return detect_gate_config_type(path) == "legacy"
 
     @staticmethod
     def _build_assessment_output(

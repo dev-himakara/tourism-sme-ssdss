@@ -14,7 +14,9 @@ from rdflib.namespace import RDF, XSD
 import yaml
 
 from tourism_ssdss.data.contracts import LoadResult, QualityReport
+from tourism_ssdss.data.loader import load_gn_master_dataset
 from tourism_ssdss.data.repository import SnapshotRepository
+from tourism_ssdss.data.validator import validate_gn_dataset
 from tourism_ssdss.export.adapter import EvaluationExportContext, ExportError, build_export_payload
 from tourism_ssdss.export.tsvo_graph import (
     DATA_NS,
@@ -144,6 +146,91 @@ def _parse_ttl(ttl_path: Path) -> rdflib.Graph:
     return g
 
 
+def test_component_graph_traces_ontology_rules_and_scoring(tmp_path):
+    df = pd.DataFrame([
+        _row("GN1", business_density_Accommodation=1.0),
+        _row("GN2", business_density_Accommodation=4.0, distance_to_main_road_m=300.0),
+        _row("GN3", data_quality_flag="LIMITED_BUSINESS_COVERAGE"),
+    ])
+    load = LoadResult(df, "mem.csv", "1.0.0")
+    workflow = SuitabilityWorkflow.create_default()
+    legacy = workflow.evaluate(load, _quality(), "Accommodation")
+    path = tmp_path / "component_assessments.ttl"
+    result = workflow.evaluate(
+        load, _quality(), "Accommodation", rule_set_version="0.2.0", export_ttl_path=path,
+    )
+    pd.testing.assert_frame_equal(legacy.assessment_output, result.assessment_output)
+    pd.testing.assert_frame_equal(
+        legacy.derivation_result.derived_features_df, result.derivation_result.derived_features_df,
+    )
+    graph = _parse_ttl(path)
+    tsvo, res, dec = map(rdflib.Namespace, (TSVO_NS, RES_NS, DEC_NS))
+    for cls in (
+        tsvo.MarketStructureAssessment, tsvo.TourismLocationAssessment,
+        tsvo.AccessibilityAssessment, tsvo.ViabilityAssessment, res.MCDAAssessment, tsvo.Explanation,
+    ):
+        assert len(set(graph.subjects(RDF.type, cls))) == 2
+    viability = set(graph.subjects(RDF.type, tsvo.ViabilityAssessment))
+    for assessment in viability:
+        mcda = graph.value(predicate=res.hasViabilityAssessment, object=assessment, any=False)
+        assert graph.value(mcda, res.hasMCDAScore) == graph.value(assessment, tsvo.hasSuitabilityScore)
+        for link, rule_prop, expected_rule in (
+            (tsvo.usesMarketStructureAssessment, tsvo.appliesMarketStructureRule, dec.AccommodationMarketRule_v1),
+            (tsvo.usesTourismLocationAssessment, tsvo.appliesTourismLocationRule, dec.AccommodationTourismRule_v1),
+            (tsvo.usesAccessibilityAssessment, dec.appliesAccessibilityRule, dec.AccommodationAccessibilityRule_v1),
+        ):
+            component = graph.value(assessment, link, any=False)
+            assert graph.value(component, rule_prop, any=False) == expected_rule
+            assert list(graph.objects(component, tsvo.usesMeasure))
+    assert len(set(graph.subjects(RDF.type, tsvo.ViabilityFactor))) == 4
+    assert len(set(graph.subjects(RDF.type, dec.DSSIndicator))) == 5
+    assert len(set(graph.subjects(RDF.type, tsvo.SpatialMeasureObservation))) == 34
+    assert not list(graph.subjects(tsvo.observedFor, tsvo.GN_GN3))
+    assert set(graph.subjects(tsvo.assessesGNDivision, tsvo.GN_GN3)) == set(
+        graph.subjects(res.hasReadinessStatusCode, rdflib.Literal("INSUFFICIENT_EVIDENCE", datatype=XSD.string))
+    )
+    for prop in (tsvo.hasViabilityTier, tsvo.hasEligibilityStatus, tsvo.hasAccessibilityStatus):
+        assert not list(graph.triples((None, prop, None)))
+
+
+def test_accessibility_cost_scenario_has_isolated_normalisation():
+    df = pd.DataFrame([
+        _row("GN1", distance_to_main_road_m=100.0),
+        _row("GN2", distance_to_main_road_m=300.0),
+    ])
+    load = LoadResult(df, "mem.csv", "1.0.0")
+    workflow = SuitabilityWorkflow.create_default()
+    outputs = [
+        workflow.evaluate(load, _quality(total=2), "Accommodation", scenario_id=scenario, rule_set_version="0.2.0")
+        for scenario in ("baseline_equal_weight_v2", "baseline_equal_weight_v3")
+    ]
+    for result, expected in zip(outputs, ([0.0, 1.0], [1.0, 0.0])):
+        assert result.aggregation_result.suitability_scores["suitability_score"].tolist() == expected
+    with pytest.raises(ValueError, match="Normalisation directions"):
+        workflow.mcda_service.evaluate_scenario("baseline_equal_weight_v2", outputs[1].normalised_features)
+
+
+def test_component_derivation_uses_ontology_operation(tmp_path):
+    config = yaml.safe_load((CONFIGS_DIR / "features" / "category_indicator_definitions.yaml").read_text())
+    for feature in config["features"]:
+        if feature["feature_id"] == "accessibility_aggregate":
+            feature["aggregation_method"] = "mean"
+    path = tmp_path / "indicator_settings.yaml"
+    path.write_text(yaml.safe_dump(config), encoding="utf-8")
+    workflow = SuitabilityWorkflow.create_default(feature_definitions_path=path)
+    df = pd.DataFrame([
+        _row("GN1", distance_to_main_road_m=100.0),
+        _row("GN2", distance_to_main_road_m=300.0),
+    ])
+    load = LoadResult(df, "mem.csv", "1.0.0")
+    legacy, ontology = [
+        workflow.evaluate(load, _quality(total=2), "Accommodation", rule_set_version=version)
+        for version in ("0.1.0", "0.2.0")
+    ]
+    assert legacy.derivation_result.derived_features_df["feat_accessibility_sum"].tolist() == [300.0, 400.0]
+    assert ontology.derivation_result.derived_features_df["feat_accessibility_sum"].tolist() == [600.0, 800.0]
+
+
 def test_a_b_d_scored_and_withheld_independent_sparql(tmp_path):
     df = pd.DataFrame([
         _row("GN_SCORED_1", business_density_Accommodation=1.0),
@@ -202,18 +289,34 @@ def test_a_b_d_scored_and_withheld_independent_sparql(tmp_path):
     assert list(g.query(QUERY_A_TEMPLATE % "GN_WITHHELD")) == []
 
 
-def test_c_zero_ready_execution_exports_without_aggregation_result(tmp_path):
-    df = pd.DataFrame([_row("GN_BAD", distance_to_bus_station_m=-5.0)])
+@pytest.mark.parametrize("stage", ["pre_derivation", "post_derivation"])
+def test_c_zero_ready_execution_exports_without_aggregation_result(tmp_path, stage):
     wf = SuitabilityWorkflow.create_default("ontology")
+    if stage == "pre_derivation":
+        row = _row("GN_BAD", distance_to_bus_station_m=-5.0)
+        expected_reason, expected_input = "NEGATIVE_VALUE", "distance_to_bus_station_m"
+    else:
+        row = _row("GN_BAD")
+        policy_path = CONFIGS_DIR / "gates" / "accommodation_readiness_v1_0.yaml"
+        policy = yaml.safe_load(policy_path.read_text(encoding="utf-8"))
+        for check in policy["checks"]:
+            if check["stage"] == stage and check["input_key"] == "accessibility_aggregate":
+                check["min_value"] = 1000
+        (tmp_path / policy_path.name).write_text(yaml.safe_dump(policy), encoding="utf-8")
+        wf.eligibility_service.gate_config_provider.gates_dir = tmp_path
+        expected_reason, expected_input = "OUT_OF_RANGE", "accessibility_aggregate"
+
     ttl_path = tmp_path / "zero_ready.ttl"
     res = wf.evaluate(
-        LoadResult(df, "mem.csv", "1.0.0"),
+        LoadResult(pd.DataFrame([row]), "mem.csv", "1.0.0"),
         _quality(total=1),
         "Accommodation",
         scenario_id="baseline_equal_weight_v2",
         run_id="run_zero",
         export_ttl_path=ttl_path,
     )
+    assert (res.derivation_result is None) == (stage == "pre_derivation")
+    assert res.normalised_features is None
     assert res.aggregation_result is None
     g = _parse_ttl(ttl_path)
     assert len(list(g.subjects(RDF.type, rdflib.URIRef(f"{RES_NS}MCDAAssessment")))) == 0
@@ -221,8 +324,8 @@ def test_c_zero_ready_execution_exports_without_aggregation_result(tmp_path):
     rows_b = list(g.query(QUERY_B_TEMPLATE % "GN_BAD"))
     assert len(rows_b) == 1
     assert str(rows_b[0].statusCode) == "INVALID_INPUT"
-    assert str(rows_b[0].reasonCode) == "NEGATIVE_VALUE"
-    assert str(rows_b[0].affectedInput) == "distance_to_bus_station_m"
+    assert str(rows_b[0].reasonCode) == expected_reason
+    assert str(rows_b[0].affectedInput) == expected_input
 
 
 def test_e_same_run_id_different_scenarios_no_iri_collision(tmp_path):
@@ -371,28 +474,29 @@ def test_h_no_viability_assessment_type_or_trigger_properties(tmp_path):
         assert o not in forbidden
 
 
-def test_real_weligama_snapshot_export_and_cli(tmp_path):
-    repo = SnapshotRepository()
-    snap_id = repo.get_latest_snapshot_id()
-    if snap_id is None:
-        pytest.skip("No real snapshot available.")
+def test_real_weligama_snapshot_export_and_cli(tmp_path, monkeypatch):
+    from scripts import run_suitability_workflow as runner
+
+    dataset_path = PROJECT_ROOT / "data" / "processed" / "gn_master_dataset" / "gn_master_dataset.csv"
+    if not dataset_path.exists():
+        pytest.skip("Real Weligama master dataset not available.")
+    load_result = load_gn_master_dataset(dataset_path)
+    _, quality = validate_gn_dataset(load_result)
+    repo = SnapshotRepository(tmp_path / "snapshots")
+    snap_id = repo.create_snapshot(load_result, quality).snapshot_id
 
     ttl_path = tmp_path / "weligama_cli.ttl"
-    proc = subprocess.run(
-        [
-            sys.executable,
-            str(PROJECT_ROOT / "scripts" / "run_suitability_workflow.py"),
-            "--business-category", "Accommodation",
-            "--scenario-id", "baseline_equal_weight_v2",
-            "--run-id", "run_cli_verify",
-            "--export-ttl",
-            "--export-path", str(ttl_path),
-        ],
-        cwd=PROJECT_ROOT,
-        text=True,
-        capture_output=True,
-    )
-    assert proc.returncode == 0, proc.stderr
+    monkeypatch.setattr(runner, "SnapshotRepository", lambda: repo)
+    monkeypatch.setattr(runner, "DATA_DIR", tmp_path / "data")
+    monkeypatch.setattr(sys, "argv", [
+        "run_suitability_workflow.py",
+        "--business-category", "Accommodation",
+        "--scenario-id", "baseline_equal_weight_v2",
+        "--snapshot-id", snap_id,
+        "--run-id", "run_cli_verify",
+        "--export-path", str(ttl_path),
+    ])
+    runner.main()
     assert ttl_path.exists()
 
     g = _parse_ttl(ttl_path)

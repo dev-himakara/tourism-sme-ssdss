@@ -1,0 +1,24 @@
+# How do shortlisted locations compare on the raw derived indicators?
+# Change the GN codes in VALUES. Compare rows within the same evaluation.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX dec:  <https://www.ruh.ac.lk/ontology/tsvo-decision-knowledge#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?evaluation ?gnId ?rank ?score ?indicator ?value ?unit
+WHERE {
+  VALUES ?gnId { "LK3239180"^^xsd:string "LK3239005"^^xsd:string }
+  ?gn a tsvo:GNDivision ; tsvo:hasIdentifier ?gnId .
+  ?viability a tsvo:ViabilityAssessment ;
+      tsvo:forBusinessCategory tsvo:Accommodation ;
+      tsvo:assessesGNDivision ?gn ;
+      tsvo:generatedByModelRun ?evaluation ;
+      tsvo:hasRank ?rank ;
+      tsvo:hasSuitabilityScore ?score .
+  ?viability (tsvo:usesMarketStructureAssessment|tsvo:usesTourismLocationAssessment|
+              tsvo:usesAccessibilityAssessment)/tsvo:usesMeasure ?observation .
+  ?observation tsvo:hasMeasureType/rdfs:seeAlso/dec:hasFeatureId ?indicator ;
+      tsvo:hasNumericValue ?value ;
+      tsvo:hasUnit ?unit .
+}
+ORDER BY ?evaluation ?indicator ?rank ?gnId

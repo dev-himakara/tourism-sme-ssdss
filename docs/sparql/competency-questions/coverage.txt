@@ -1,0 +1,186 @@
+Competency-question coverage
+Graph: outputs/accommodation_assessments.ttl
+Dataset: RUN-20260930-152311 | Scenario: baseline_equal_weight_v3 | Rule set: 0.2.0
+Coverage: 5 full, 15 partial, 15 unavailable
+
+FULL means the graph answers the expected question within this evaluation.
+PARTIAL means selected observations or a clearly labelled proxy are available.
+UNAVAILABLE means a required assertion or dataset is missing. Its file is a diagnostic, not an answer.
+Row counts refer to the example queries as supplied. Empty results describe the loaded graph only.
+
+Run each .rq file separately. Change GN, DS, category, distance band and threshold parameters in VALUES as appropriate. When several exports are combined, identify the evaluation before comparing scores or ranks.
+
+CQ01 | PARTIAL | 4 result row(s)
+What business categories exist within the tourism SME domain?
+Returns categories present in this results export. Wellness is defined in the core ontology but is absent here.
+Query: CQ01.rq
+
+CQ02 | UNAVAILABLE | 0 result row(s)
+What is the business category of a given business?
+Requires individual observed businesses with category links. Add VALUES ?business to select a known business IRI once records are loaded.
+Query: CQ02.rq
+
+CQ03 | UNAVAILABLE | 0 result row(s)
+In which GN division is a given business located?
+Requires individual business locations. Add VALUES ?business to select a known business IRI once records are loaded.
+Query: CQ03.rq
+
+CQ04 | PARTIAL | 1 result row(s)
+How many businesses of a given category exist within a specific GN division?
+Returns the exported aggregate, rather than a count of individual RDF records. Choose FoodBeverage, ActivityTour or RetailHandicrafts in this export.
+Query: CQ04.rq
+
+CQ05 | PARTIAL | 1 result row(s)
+What is the business density of a given category within a specific GN division?
+The export contains accommodation density for scored GNs. Other category densities require additional observations.
+Query: CQ05.rq
+
+CQ06 | UNAVAILABLE | 0 result row(s)
+What is the operational status of a given business?
+Diagnostic only. Lists descriptions of individual observed businesses if present. This graph contains no business individuals or operational-status assertions.
+Query: CQ06.rq
+
+CQ07 | FULL | 48 result row(s)
+What GN divisions belong to a given DS division?
+Returns the GN divisions recorded in the evaluated dataset. Change the DS code in VALUES.
+Query: CQ07.rq
+
+CQ08 | FULL | 1 result row(s)
+What DS division does a given GN division belong to?
+Change the GN code in VALUES.
+Query: CQ08.rq
+
+CQ09 | UNAVAILABLE | 0 result row(s)
+What is the destination type of a given GN or DS division?
+Destination type is present in the source CSV. The graph does not export the assignment. Change the division code in VALUES.
+Query: CQ09.rq
+
+CQ10 | UNAVAILABLE | 0 result row(s)
+What is the area in square kilometres of a given GN division?
+The source CSV contains gn_area_km2. The graph does not export area observations.
+Query: CQ10.rq
+
+CQ11 | UNAVAILABLE | 0 result row(s)
+What is the representative point-on-surface location of a given GN or DS division?
+Checks for a linked representative point and any point properties. GN coordinates exist in the CSV. The graph has no point instances.
+Query: CQ11.rq
+
+CQ12 | UNAVAILABLE | 0 result row(s)
+What tourist attractions and POIs exist within a given DS division?
+Requires individual attraction records and their DS assignments. Aggregate attraction counts cannot identify places.
+Query: CQ12.rq
+
+CQ13 | UNAVAILABLE | 0 result row(s)
+What POI group does a given attraction belong to?
+Requires individual attractions. Add VALUES ?attraction to select an attraction once records are loaded.
+Query: CQ13.rq
+
+CQ14 | UNAVAILABLE | 0 result row(s)
+Which GN division does a given tourist attraction belong to?
+Requires individual attractions with spatial assignments. Add VALUES ?attraction to select an attraction once records are loaded.
+Query: CQ14.rq
+
+CQ15 | PARTIAL | 1 result row(s)
+What is the distance from a given GN division to the nearest attraction of a specified POI group?
+Available for scored GNs and the coastal, nature and cultural groups. Change the POI group and GN in VALUES.
+Query: CQ15.rq
+
+CQ16 | PARTIAL | 1 result row(s)
+How many attractions of a specified POI group occur within 2 km or 5 km of a GN division?
+The export covers 2 km for the three selected groups and scored GNs. The CSV also holds 5 km counts, which are not exported.
+Query: CQ16.rq
+
+CQ17 | UNAVAILABLE | 0 result row(s)
+Which attractions intersect multiple GN divisions, and which GN divisions do they intersect?
+Requires attraction-level intersection links. Empty results under the present export do not establish that no intersections exist.
+Query: CQ17.rq
+
+CQ18 | PARTIAL | 1 result row(s)
+What is the distance from a given GN division to the nearest bus station?
+Available for scored GNs. A withheld GN may have a value in the source CSV that has not been exported.
+Query: CQ18.rq
+
+CQ19 | PARTIAL | 1 result row(s)
+What is the distance from a given GN division to the nearest main road?
+Available for scored GNs. A withheld GN may have a value in the source CSV that has not been exported.
+Query: CQ19.rq
+
+CQ20 | UNAVAILABLE | 0 result row(s)
+What is the distance from a given GN division to the nearest railway station?
+The CSV contains this field. The accommodation result graph has no railway distance observations.
+Query: CQ20.rq
+
+CQ21 | PARTIAL | 2 result row(s)
+Which GN divisions have accessibility below a stated threshold, for example more than X km from a main road?
+Example limit is 1 km. Returns exported observations above the limit and does not assign an ontology accessibility status. Observations cover scored GNs.
+Query: CQ21.rq
+
+CQ22 | FULL | 1 result row(s)
+What businesses are classified as direct competitors of a proposed business category?
+Returns rule-defined categories for Accommodation, matching the register's expected answer.
+Query: CQ22.rq
+
+CQ23 | UNAVAILABLE | 0 result row(s)
+What businesses are classified as indirect competitors or substitutes of a proposed business category?
+No indirect competition relationship is populated. Direct and complementary categories do not establish substitute categories.
+Query: CQ23.rq
+
+CQ24 | PARTIAL | 47 result row(s)
+Which GN divisions exhibit business agglomeration for a given business category?
+Returns accommodation density as supporting evidence. The graph has no agglomeration classification. Choose a justified cutoff before applying a screening filter.
+Query: CQ24.rq
+
+CQ25 | UNAVAILABLE | 11 result row(s)
+Does a GN division have industrial land-use presence that may conflict with tourism SME establishment?
+Diagnostic only. Lists exported measure types for the GN. The industrial presence flag is present in the CSV but has no assertion in this results vocabulary.
+Query: CQ25.rq
+
+CQ26 | PARTIAL | 47 result row(s)
+Which GN divisions in a DS division are tourism locations or non-tourism locations based on attraction and tourism-business concentration?
+Returns attraction count and complementary-business count as evidence. The graph does not assign tourism-location classifications.
+Query: CQ26.rq
+
+CQ27 | UNAVAILABLE | 1 result row(s)
+What is the market-viability tier of a GN division for a proposed business category?
+Returns the score with a blank tier. Published scores and ranks do not assert High, Medium or Low viability.
+Query: CQ27.rq
+
+CQ28 | FULL | 47 result row(s)
+Which GN divisions in a DS division rank highest for a proposed business category when attraction proximity, competitor density, and accessibility are jointly considered?
+Returns the selected DS in rank order within each evaluation. For a multi-DS run, rank is the position in the full run.
+Query: CQ28.rq
+
+CQ29 | PARTIAL | 5 result row(s)
+What factors contribute to a GN division being classified as low viability for a proposed business category?
+Traces the scored GN's raw indicators and explanation of weighted contributions. No Low tier is assigned. Change the GN code to inspect a case of interest.
+Query: CQ29.rq
+
+CQ30 | PARTIAL | 13 result row(s)
+Given a proposed business category and target DS division, which GN divisions satisfy minimum accessibility, attraction-proximity, and competition-gap conditions?
+Example screening cutoffs only. Competitor density is an explicit proxy, not a measured competition gap. Change the cutoffs before interpreting the result.
+Query: CQ30.rq
+
+CQ31 | UNAVAILABLE | 0 result row(s)
+How does the viability ranking of GN divisions change when the proposed business category changes?
+Needs results for two categories for the same GN and dataset. Use comparable scenarios and scoring cohorts. Only Accommodation is assessed in this export.
+Query: CQ31.rq
+
+CQ32 | PARTIAL | 47 result row(s)
+Which GN divisions offer agglomeration advantage without exceeding a competitor-saturation threshold?
+Shows complementary-business count and direct competitor density as evidence. No agglomeration or saturation status is assigned.
+Query: CQ32.rq
+
+CQ33 | FULL | 3 result row(s)
+What businesses are classified as complementary, non-competing, demand-supporting businesses for a proposed business category?
+Returns categories selected by the rule set. Complementarity is a provisional model assumption.
+Query: CQ33.rq
+
+CQ34 | PARTIAL | 1 result row(s)
+What is the complementary-business density of a GN division for a proposed business category?
+The graph exports complementary-business count. GN area is required for a density calculation and is available in the CSV.
+Query: CQ34.rq
+
+CQ35 | PARTIAL | 1 result row(s)
+Does a GN division have low competitor density and high complementary-business density for a proposed business category?
+Shows competitor density and complementary count. It needs GN area and justified thresholds to answer the Boolean classification.
+Query: CQ35.rq

@@ -6,14 +6,17 @@
      xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
      xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
      ontologyIRI="https://www.ruh.ac.lk/ontology/tsvo-decision-knowledge"
-     versionIRI="https://www.ruh.ac.lk/ontology/tsvo-decision-knowledge/1.0.0">
+     versionIRI="https://www.ruh.ac.lk/ontology/tsvo-decision-knowledge/1.2.0">
     <Prefix name="" IRI="http://www.semanticweb.org/ktec/ontologies/2026/10/untitled-ontology-62/"/>
     <Prefix name="owl" IRI="http://www.w3.org/2002/07/owl#"/>
     <Prefix name="rdf" IRI="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/>
     <Prefix name="xml" IRI="http://www.w3.org/XML/1998/namespace"/>
     <Prefix name="xsd" IRI="http://www.w3.org/2001/XMLSchema#"/>
     <Prefix name="rdfs" IRI="http://www.w3.org/2000/01/rdf-schema#"/>
-    <Import>https://www.ruh.ac.lk/ontology/tsvo/1.0.0</Import>
+    <Import>https://www.ruh.ac.lk/ontology/tsvo/1.2.0</Import>
+    <Declaration>
+        <Class IRI="#AccessibilityRule"/>
+    </Declaration>
     <Declaration>
         <Class IRI="#CategoryDecisionRuleSet"/>
     </Declaration>
@@ -22,6 +25,12 @@
     </Declaration>
     <Declaration>
         <Class IRI="#RuleExplanationLabel"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#appliesAccessibilityRule"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#hasIndicatorDefinition"/>
     </Declaration>
     <Declaration>
         <ObjectProperty IRI="#hasRuleExplanationLabel"/>
@@ -48,10 +57,28 @@
         <ObjectProperty IRI="#ruleSetForDestinationType"/>
     </Declaration>
     <Declaration>
+        <ObjectProperty IRI="#usesAccessibilityRule"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#usesMarketStructureRule"/>
+    </Declaration>
+    <Declaration>
+        <ObjectProperty IRI="#usesTourismLocationRule"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasAggregationMethod"/>
+    </Declaration>
+    <Declaration>
         <DataProperty IRI="#hasExplanationKey"/>
     </Declaration>
     <Declaration>
         <DataProperty IRI="#hasExplanationLabelText"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasFeatureId"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasOutputColumn"/>
     </Declaration>
     <Declaration>
         <DataProperty IRI="#hasRuleSetId"/>
@@ -66,7 +93,46 @@
         <DataProperty IRI="#hasRuleSetVersion"/>
     </Declaration>
     <Declaration>
+        <DataProperty IRI="#hasRuleStatus"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasRuleVersion"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasSourceMetricKey"/>
+    </Declaration>
+    <Declaration>
+        <DataProperty IRI="#hasSourceSelectorKey"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#AccommodationAccessibilityAggregateDefinition_v1"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#AccommodationAccessibilityRule_v1"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#AccommodationAttractionCount2kmDefinition_v1"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#AccommodationAttractionDistanceDefinition_v1"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#AccommodationCompetitorDensityDefinition_v1"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#AccommodationComplementaryBusinessCountDefinition_v1"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#AccommodationMarketRule_v1"/>
+    </Declaration>
+    <Declaration>
         <NamedIndividual IRI="#AccommodationRuleSet_v0_1"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+    </Declaration>
+    <Declaration>
+        <NamedIndividual IRI="#AccommodationTourismRule_v1"/>
     </Declaration>
     <Declaration>
         <NamedIndividual IRI="#competitor_density"/>
@@ -80,6 +146,10 @@
     <Declaration>
         <AnnotationProperty IRI="#hasDSSKey"/>
     </Declaration>
+    <SubClassOf>
+        <Class IRI="#AccessibilityRule"/>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#RuleDefinition"/>
+    </SubClassOf>
     <SubClassOf>
         <Class IRI="#CategoryDecisionRuleSet"/>
         <ObjectExactCardinality cardinality="1">
@@ -109,8 +179,44 @@
         </DataExactCardinality>
     </SubClassOf>
     <ClassAssertion>
+        <Class IRI="#DSSIndicator"/>
+        <NamedIndividual IRI="#AccommodationAccessibilityAggregateDefinition_v1"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#AccessibilityRule"/>
+        <NamedIndividual IRI="#AccommodationAccessibilityRule_v1"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#DSSIndicator"/>
+        <NamedIndividual IRI="#AccommodationAttractionCount2kmDefinition_v1"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#DSSIndicator"/>
+        <NamedIndividual IRI="#AccommodationAttractionDistanceDefinition_v1"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#DSSIndicator"/>
+        <NamedIndividual IRI="#AccommodationCompetitorDensityDefinition_v1"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#DSSIndicator"/>
+        <NamedIndividual IRI="#AccommodationComplementaryBusinessCountDefinition_v1"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#MarketStructureRule"/>
+        <NamedIndividual IRI="#AccommodationMarketRule_v1"/>
+    </ClassAssertion>
+    <ClassAssertion>
         <Class IRI="#CategoryDecisionRuleSet"/>
         <NamedIndividual IRI="#AccommodationRuleSet_v0_1"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="#CategoryDecisionRuleSet"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+    </ClassAssertion>
+    <ClassAssertion>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#TourismLocationRule"/>
+        <NamedIndividual IRI="#AccommodationTourismRule_v1"/>
     </ClassAssertion>
     <ClassAssertion>
         <Class IRI="#RuleExplanationLabel"/>
@@ -124,6 +230,21 @@
         <Class IRI="#DSSIndicator"/>
         <NamedIndividual IRI="#distance_to_main_road_m"/>
     </ClassAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#hasIndicatorDefinition"/>
+        <NamedIndividual IRI="#AccommodationAccessibilityRule_v1"/>
+        <NamedIndividual IRI="#AccommodationAccessibilityAggregateDefinition_v1"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#hasIndicatorDefinition"/>
+        <NamedIndividual IRI="#AccommodationMarketRule_v1"/>
+        <NamedIndividual IRI="#AccommodationCompetitorDensityDefinition_v1"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#hasIndicatorDefinition"/>
+        <NamedIndividual IRI="#AccommodationMarketRule_v1"/>
+        <NamedIndividual IRI="#AccommodationComplementaryBusinessCountDefinition_v1"/>
+    </ObjectPropertyAssertion>
     <ObjectPropertyAssertion>
         <ObjectProperty IRI="#hasRuleExplanationLabel"/>
         <NamedIndividual IRI="#AccommodationRuleSet_v0_1"/>
@@ -179,6 +300,251 @@
         <NamedIndividual IRI="#AccommodationRuleSet_v0_1"/>
         <NamedIndividual IRI="https://www.ruh.ac.lk/ontology/tsvo#Accommodation"/>
     </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#hasRuleExplanationLabel"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <NamedIndividual IRI="#competitor_density"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#includesAccessibilityIndicator"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <NamedIndividual IRI="#distance_to_bus_station_m"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#includesAccessibilityIndicator"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <NamedIndividual IRI="#distance_to_main_road_m"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#includesComplementaryBusinessCategory"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <NamedIndividual IRI="https://www.ruh.ac.lk/ontology/tsvo#ActivityTour"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#includesComplementaryBusinessCategory"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <NamedIndividual IRI="https://www.ruh.ac.lk/ontology/tsvo#FoodBeverage"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#includesComplementaryBusinessCategory"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <NamedIndividual IRI="https://www.ruh.ac.lk/ontology/tsvo#RetailHandicrafts"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#includesDirectCompetitorCategory"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <NamedIndividual IRI="https://www.ruh.ac.lk/ontology/tsvo#Accommodation"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#includesRelevantPOIGroup"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <NamedIndividual IRI="https://www.ruh.ac.lk/ontology/tsvo#CoastalAsset"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#includesRelevantPOIGroup"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <NamedIndividual IRI="https://www.ruh.ac.lk/ontology/tsvo#CulturalAttraction"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#includesRelevantPOIGroup"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <NamedIndividual IRI="https://www.ruh.ac.lk/ontology/tsvo#NatureAsset"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#ruleSetForCategory"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <NamedIndividual IRI="https://www.ruh.ac.lk/ontology/tsvo#Accommodation"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#usesAccessibilityRule"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <NamedIndividual IRI="#AccommodationAccessibilityRule_v1"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#usesMarketStructureRule"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <NamedIndividual IRI="#AccommodationMarketRule_v1"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#usesTourismLocationRule"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <NamedIndividual IRI="#AccommodationTourismRule_v1"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#hasIndicatorDefinition"/>
+        <NamedIndividual IRI="#AccommodationTourismRule_v1"/>
+        <NamedIndividual IRI="#AccommodationAttractionCount2kmDefinition_v1"/>
+    </ObjectPropertyAssertion>
+    <ObjectPropertyAssertion>
+        <ObjectProperty IRI="#hasIndicatorDefinition"/>
+        <NamedIndividual IRI="#AccommodationTourismRule_v1"/>
+        <NamedIndividual IRI="#AccommodationAttractionDistanceDefinition_v1"/>
+    </ObjectPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasAggregationMethod"/>
+        <NamedIndividual IRI="#AccommodationAccessibilityAggregateDefinition_v1"/>
+        <Literal>sum</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasFeatureId"/>
+        <NamedIndividual IRI="#AccommodationAccessibilityAggregateDefinition_v1"/>
+        <Literal>accessibility_aggregate</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasOutputColumn"/>
+        <NamedIndividual IRI="#AccommodationAccessibilityAggregateDefinition_v1"/>
+        <Literal>feat_accessibility_sum</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasSourceMetricKey"/>
+        <NamedIndividual IRI="#AccommodationAccessibilityAggregateDefinition_v1"/>
+        <Literal>passthrough</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasSourceSelectorKey"/>
+        <NamedIndividual IRI="#AccommodationAccessibilityAggregateDefinition_v1"/>
+        <Literal>applicable_accessibility_indicators</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="https://www.ruh.ac.lk/ontology/tsvo#hasRuleDescription"/>
+        <NamedIndividual IRI="#AccommodationAccessibilityRule_v1"/>
+        <Literal>Derives a distance aggregate by summing recorded distances to the nearest bus station and main road. The aggregate is measured in metres. This rule does not apply an accessibility cutoff or classify a GN as accessible or inaccessible.</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="https://www.ruh.ac.lk/ontology/tsvo#hasRuleIdentifier"/>
+        <NamedIndividual IRI="#AccommodationAccessibilityRule_v1"/>
+        <Literal>accommodation_accessibility_derivation_v1</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasRuleStatus"/>
+        <NamedIndividual IRI="#AccommodationAccessibilityRule_v1"/>
+        <Literal>draft</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasRuleVersion"/>
+        <NamedIndividual IRI="#AccommodationAccessibilityRule_v1"/>
+        <Literal>1.0.0</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasAggregationMethod"/>
+        <NamedIndividual IRI="#AccommodationAttractionCount2kmDefinition_v1"/>
+        <Literal>sum</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasFeatureId"/>
+        <NamedIndividual IRI="#AccommodationAttractionCount2kmDefinition_v1"/>
+        <Literal>relevant_attraction_count_2km</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasOutputColumn"/>
+        <NamedIndividual IRI="#AccommodationAttractionCount2kmDefinition_v1"/>
+        <Literal>feat_attraction_count_2km</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasSourceMetricKey"/>
+        <NamedIndividual IRI="#AccommodationAttractionCount2kmDefinition_v1"/>
+        <Literal>count_2km</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasSourceSelectorKey"/>
+        <NamedIndividual IRI="#AccommodationAttractionCount2kmDefinition_v1"/>
+        <Literal>relevant_attraction_groups</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasAggregationMethod"/>
+        <NamedIndividual IRI="#AccommodationAttractionDistanceDefinition_v1"/>
+        <Literal>minimum</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasFeatureId"/>
+        <NamedIndividual IRI="#AccommodationAttractionDistanceDefinition_v1"/>
+        <Literal>relevant_attraction_distance_min</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasOutputColumn"/>
+        <NamedIndividual IRI="#AccommodationAttractionDistanceDefinition_v1"/>
+        <Literal>feat_min_attraction_distance</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasSourceMetricKey"/>
+        <NamedIndividual IRI="#AccommodationAttractionDistanceDefinition_v1"/>
+        <Literal>distance</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasSourceSelectorKey"/>
+        <NamedIndividual IRI="#AccommodationAttractionDistanceDefinition_v1"/>
+        <Literal>relevant_attraction_groups</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasAggregationMethod"/>
+        <NamedIndividual IRI="#AccommodationCompetitorDensityDefinition_v1"/>
+        <Literal>sum</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasFeatureId"/>
+        <NamedIndividual IRI="#AccommodationCompetitorDensityDefinition_v1"/>
+        <Literal>direct_competitor_density</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasOutputColumn"/>
+        <NamedIndividual IRI="#AccommodationCompetitorDensityDefinition_v1"/>
+        <Literal>feat_competitor_density</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasSourceMetricKey"/>
+        <NamedIndividual IRI="#AccommodationCompetitorDensityDefinition_v1"/>
+        <Literal>density</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasSourceSelectorKey"/>
+        <NamedIndividual IRI="#AccommodationCompetitorDensityDefinition_v1"/>
+        <Literal>direct_competitor_categories</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasAggregationMethod"/>
+        <NamedIndividual IRI="#AccommodationComplementaryBusinessCountDefinition_v1"/>
+        <Literal>sum</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasFeatureId"/>
+        <NamedIndividual IRI="#AccommodationComplementaryBusinessCountDefinition_v1"/>
+        <Literal>complementary_business_count</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasOutputColumn"/>
+        <NamedIndividual IRI="#AccommodationComplementaryBusinessCountDefinition_v1"/>
+        <Literal>feat_complementary_count</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasSourceMetricKey"/>
+        <NamedIndividual IRI="#AccommodationComplementaryBusinessCountDefinition_v1"/>
+        <Literal>count</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasSourceSelectorKey"/>
+        <NamedIndividual IRI="#AccommodationComplementaryBusinessCountDefinition_v1"/>
+        <Literal>complementary_business_categories</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="https://www.ruh.ac.lk/ontology/tsvo#hasRuleDescription"/>
+        <NamedIndividual IRI="#AccommodationMarketRule_v1"/>
+        <Literal>Derives accommodation competitor density and the sum of counts of selected complementary business categories from GN dataset fields. Category relationships are provisional modeling assumptions. This rule does not determine market saturation, consumer demand, or profitability.</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="https://www.ruh.ac.lk/ontology/tsvo#hasRuleIdentifier"/>
+        <NamedIndividual IRI="#AccommodationMarketRule_v1"/>
+        <Literal>accommodation_market_derivation_v1</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasRuleStatus"/>
+        <NamedIndividual IRI="#AccommodationMarketRule_v1"/>
+        <Literal>draft</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasRuleVersion"/>
+        <NamedIndividual IRI="#AccommodationMarketRule_v1"/>
+        <Literal>1.0.0</Literal>
+    </DataPropertyAssertion>
     <DataPropertyAssertion>
         <DataProperty IRI="#hasRuleSetId"/>
         <NamedIndividual IRI="#AccommodationRuleSet_v0_1"/>
@@ -200,6 +566,46 @@
         <Literal>0.1.0</Literal>
     </DataPropertyAssertion>
     <DataPropertyAssertion>
+        <DataProperty IRI="#hasRuleSetId"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <Literal>accommodation_base_rules</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasRuleSetSourceBasis"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <Literal>Provisional expert rules for testing</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasRuleSetStatus"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <Literal>draft</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasRuleSetVersion"/>
+        <NamedIndividual IRI="#AccommodationRuleSet_v0_2"/>
+        <Literal>0.2.0</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="https://www.ruh.ac.lk/ontology/tsvo#hasRuleDescription"/>
+        <NamedIndividual IRI="#AccommodationTourismRule_v1"/>
+        <Literal>Derives the minimum recorded distance to selected relevant attraction groups and the sum of their attraction counts within 2 km. Selection of relevant groups is a provisional modeling assumption. This rule does not assign a tourism-location status.</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="https://www.ruh.ac.lk/ontology/tsvo#hasRuleIdentifier"/>
+        <NamedIndividual IRI="#AccommodationTourismRule_v1"/>
+        <Literal>accommodation_tourism_derivation_v1</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasRuleStatus"/>
+        <NamedIndividual IRI="#AccommodationTourismRule_v1"/>
+        <Literal>draft</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
+        <DataProperty IRI="#hasRuleVersion"/>
+        <NamedIndividual IRI="#AccommodationTourismRule_v1"/>
+        <Literal>1.0.0</Literal>
+    </DataPropertyAssertion>
+    <DataPropertyAssertion>
         <DataProperty IRI="#hasExplanationKey"/>
         <NamedIndividual IRI="#competitor_density"/>
         <Literal>competitor_density</Literal>
@@ -209,6 +615,18 @@
         <NamedIndividual IRI="#competitor_density"/>
         <Literal>Density of existing accommodation providers</Literal>
     </DataPropertyAssertion>
+    <SubObjectPropertyOf>
+        <ObjectProperty IRI="#appliesAccessibilityRule"/>
+        <ObjectProperty IRI="https://www.ruh.ac.lk/ontology/tsvo#appliesRule"/>
+    </SubObjectPropertyOf>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#appliesAccessibilityRule"/>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#AccessibilityAssessment"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#hasIndicatorDefinition"/>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#RuleDefinition"/>
+    </ObjectPropertyDomain>
     <ObjectPropertyDomain>
         <ObjectProperty IRI="#hasRuleExplanationLabel"/>
         <Class IRI="#CategoryDecisionRuleSet"/>
@@ -241,6 +659,26 @@
         <ObjectProperty IRI="#ruleSetForDestinationType"/>
         <Class IRI="#CategoryDecisionRuleSet"/>
     </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#usesAccessibilityRule"/>
+        <Class IRI="#CategoryDecisionRuleSet"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#usesMarketStructureRule"/>
+        <Class IRI="#CategoryDecisionRuleSet"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyDomain>
+        <ObjectProperty IRI="#usesTourismLocationRule"/>
+        <Class IRI="#CategoryDecisionRuleSet"/>
+    </ObjectPropertyDomain>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#appliesAccessibilityRule"/>
+        <Class IRI="#AccessibilityRule"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#hasIndicatorDefinition"/>
+        <Class IRI="#DSSIndicator"/>
+    </ObjectPropertyRange>
     <ObjectPropertyRange>
         <ObjectProperty IRI="#hasRuleExplanationLabel"/>
         <Class IRI="#RuleExplanationLabel"/>
@@ -273,17 +711,41 @@
         <ObjectProperty IRI="#ruleSetForDestinationType"/>
         <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#DestinationType"/>
     </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#usesAccessibilityRule"/>
+        <Class IRI="#AccessibilityRule"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#usesMarketStructureRule"/>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#MarketStructureRule"/>
+    </ObjectPropertyRange>
+    <ObjectPropertyRange>
+        <ObjectProperty IRI="#usesTourismLocationRule"/>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#TourismLocationRule"/>
+    </ObjectPropertyRange>
     <SubDataPropertyOf>
         <DataProperty IRI="#hasRuleSetId"/>
         <DataProperty IRI="https://www.ruh.ac.lk/ontology/tsvo#hasIdentifier"/>
     </SubDataPropertyOf>
     <DataPropertyDomain>
+        <DataProperty IRI="#hasAggregationMethod"/>
+        <Class IRI="#DSSIndicator"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
         <DataProperty IRI="#hasExplanationKey"/>
         <Class IRI="#RuleExplanationLabel"/>
     </DataPropertyDomain>
     <DataPropertyDomain>
         <DataProperty IRI="#hasExplanationLabelText"/>
         <Class IRI="#RuleExplanationLabel"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasFeatureId"/>
+        <Class IRI="#DSSIndicator"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasOutputColumn"/>
+        <Class IRI="#DSSIndicator"/>
     </DataPropertyDomain>
     <DataPropertyDomain>
         <DataProperty IRI="#hasRuleSetId"/>
@@ -301,12 +763,40 @@
         <DataProperty IRI="#hasRuleSetVersion"/>
         <Class IRI="#CategoryDecisionRuleSet"/>
     </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasRuleStatus"/>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#RuleDefinition"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasRuleVersion"/>
+        <Class IRI="https://www.ruh.ac.lk/ontology/tsvo#RuleDefinition"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasSourceMetricKey"/>
+        <Class IRI="#DSSIndicator"/>
+    </DataPropertyDomain>
+    <DataPropertyDomain>
+        <DataProperty IRI="#hasSourceSelectorKey"/>
+        <Class IRI="#DSSIndicator"/>
+    </DataPropertyDomain>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasAggregationMethod"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
     <DataPropertyRange>
         <DataProperty IRI="#hasExplanationKey"/>
         <Datatype abbreviatedIRI="xsd:string"/>
     </DataPropertyRange>
     <DataPropertyRange>
         <DataProperty IRI="#hasExplanationLabelText"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasFeatureId"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasOutputColumn"/>
         <Datatype abbreviatedIRI="xsd:string"/>
     </DataPropertyRange>
     <DataPropertyRange>
@@ -323,6 +813,22 @@
     </DataPropertyRange>
     <DataPropertyRange>
         <DataProperty IRI="#hasRuleSetVersion"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasRuleStatus"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasRuleVersion"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasSourceMetricKey"/>
+        <Datatype abbreviatedIRI="xsd:string"/>
+    </DataPropertyRange>
+    <DataPropertyRange>
+        <DataProperty IRI="#hasSourceSelectorKey"/>
         <Datatype abbreviatedIRI="xsd:string"/>
     </DataPropertyRange>
     <AnnotationAssertion>

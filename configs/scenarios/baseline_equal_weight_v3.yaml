@@ -1,0 +1,21 @@
+version: "3.0.0"
+display_name: "Baseline Equal Weight (v3)"
+description: "Equal feature weights with the sum of bus and road distances treated as a cost."
+proposed_business_category: "Accommodation"
+status: "draft"
+aggregation_method: "weighted_sum"
+weight_source: "methodological_baseline"
+rationale: "Shorter recorded distance sums receive higher accessibility values. Weights are provisional."
+normalisation_directions:
+  accessibility_aggregate: cost
+criteria:
+  - feature_id: "direct_competitor_density"
+    weight: 0.20
+  - feature_id: "complementary_business_count"
+    weight: 0.20
+  - feature_id: "relevant_attraction_distance_min"
+    weight: 0.20
+  - feature_id: "relevant_attraction_count_2km"
+    weight: 0.20
+  - feature_id: "accessibility_aggregate"
+    weight: 0.20

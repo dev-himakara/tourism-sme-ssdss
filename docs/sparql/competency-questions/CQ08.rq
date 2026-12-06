@@ -1,0 +1,11 @@
+# CQ08 | FULL | What is the parent DS division of a GN?
+# Change the GN code in VALUES.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT DISTINCT ?gnId ?dsId
+WHERE {
+  VALUES ?gnId { "LK3239180"^^xsd:string }
+  ?gn a tsvo:GNDivision ; tsvo:hasIdentifier ?gnId .
+  ?gn tsvo:belongsToDSDivision/tsvo:hasIdentifier ?dsId .
+}

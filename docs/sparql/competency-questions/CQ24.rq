@@ -1,0 +1,24 @@
+# CQ24 | PARTIAL | Which GNs exhibit business agglomeration?
+# Returns accommodation density as supporting evidence. The graph has no agglomeration classification. Choose a justified cutoff before applying a screening filter.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX dec:  <https://www.ruh.ac.lk/ontology/tsvo-decision-knowledge#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?evaluation ?gnId ?density ?agglomerationStatus
+WHERE {
+  VALUES ?dsId { "LK3239"^^xsd:string }
+  ?gn tsvo:belongsToDSDivision/tsvo:hasIdentifier ?dsId ;
+      tsvo:hasIdentifier ?gnId .
+  ?assessment a tsvo:ViabilityAssessment ;
+      tsvo:assessesGNDivision ?gn ;
+      tsvo:forBusinessCategory tsvo:Accommodation ;
+      tsvo:generatedByModelRun ?evaluation .
+  ?assessment tsvo:usesMarketStructureAssessment ?market .
+  ?market tsvo:usesMeasure ?observation .
+  ?densityDefinition dec:hasFeatureId "direct_competitor_density"^^xsd:string .
+  ?densityMeasure rdfs:seeAlso ?densityDefinition .
+  ?observation tsvo:hasMeasureType ?densityMeasure ; tsvo:hasNumericValue ?density .
+  OPTIONAL { ?market tsvo:hasAgglomerationStatus ?agglomerationStatus . }
+}
+ORDER BY ?evaluation DESC(?density) ?gnId

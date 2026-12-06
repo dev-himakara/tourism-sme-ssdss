@@ -1,0 +1,9 @@
+# CQ03 | UNAVAILABLE | Which GN contains a given business?
+# Requires individual business locations. Add VALUES ?business to select a known business IRI once records are loaded.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+
+SELECT ?business ?gnId
+WHERE {
+  ?business a tsvo:ObservedBusiness ;
+      tsvo:businessLocatedInGNDivision/tsvo:hasIdentifier ?gnId .
+}

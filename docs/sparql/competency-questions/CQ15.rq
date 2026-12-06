@@ -1,0 +1,19 @@
+# CQ15 | PARTIAL | What is the recorded nearest-attraction distance for a selected POI group?
+# Available for scored GNs and the coastal, nature and cultural groups. Change the POI group and GN in VALUES.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?gnId ?datasetId ?poiGroup ?value ?unit
+WHERE {
+  VALUES ?gnId { "LK3239180"^^xsd:string }
+  ?gn a tsvo:GNDivision ; tsvo:hasIdentifier ?gnId .
+  ?observation a tsvo:SpatialMeasureObservation ;
+      tsvo:observedFor ?gn ;
+      tsvo:computedFromDataset/tsvo:hasDatasetVersionIdentifier ?datasetId ;
+      tsvo:hasMeasureType tsvo:NearestAttractionDistance ;
+      tsvo:hasNumericValue ?value ;
+      tsvo:hasUnit ?unit .
+  VALUES ?poiGroup { tsvo:CoastalAsset }
+  ?observation tsvo:forPOIGroup ?poiGroup .
+}
+ORDER BY ?datasetId

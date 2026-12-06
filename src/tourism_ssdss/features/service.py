@@ -5,7 +5,8 @@ from typing import List, Optional
 from pathlib import Path
 
 from tourism_ssdss.data.contracts import LoadResult, QualityReport
-from tourism_ssdss.knowledge.contracts import RuleProvider, FeatureDefinition, DerivationResult
+from tourism_ssdss.knowledge.contracts import RuleProvider, FeatureDefinition, DerivationResult, RuleSet
+from tourism_ssdss.knowledge.contracts import RuleValidationError
 from tourism_ssdss.knowledge.ontology_rule_provider import OntologyRuleProvider
 from tourism_ssdss.knowledge.taxonomy_mapper import TaxonomyMapper
 from tourism_ssdss.features.category_feature_deriver import CategoryFeatureDeriver
@@ -47,12 +48,24 @@ class FeatureDerivationService:
             rule_set_version=rule_set_version
         )
 
-        # 2. Load Feature Definitions
-        config = load_feature_configuration(self.feature_definitions_path)
-        feature_definitions = config.feature_definitions()
-        required_context_fields = config.required_context_fields
+        return self.derive_for_rules(load_result, quality_report, rule_set)
 
-        # 3. Derive Features
+    def derive_for_rules(
+        self, load_result: LoadResult, quality_report: QualityReport, rule_set: RuleSet,
+    ) -> DerivationResult:
+        config = load_feature_configuration(self.feature_definitions_path)
+        required_context_fields = config.required_context_fields
+        component_rules = getattr(rule_set, "component_rules", ())
+        if isinstance(component_rules, tuple) and component_rules:
+            by_id = {fd.feature_id: fd for rule in component_rules for fd in rule.indicators}
+            specs, _ = config.normalisation_specs()
+            missing = by_id.keys() - {spec.feature_id for spec in specs}
+            if missing:
+                raise RuleValidationError(f"Ontology indicators lack normalisation settings: {sorted(missing)}")
+            feature_definitions = [by_id[spec.feature_id] for spec in specs if spec.feature_id in by_id]
+        else:
+            feature_definitions = config.feature_definitions()
+
         derivation_result = self.deriver.derive_features(
             load_result=load_result,
             quality_report=quality_report,

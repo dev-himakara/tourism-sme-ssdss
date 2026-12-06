@@ -2,8 +2,9 @@
 Resolves domain concepts (business categories, attraction groups) to exact source dataset columns.
 """
 from pathlib import Path
-from typing import Dict, Any, List
+from typing import Dict
 import yaml
+from tourism_ssdss.knowledge.contracts import FeatureDefinition
 from tourism_ssdss.utils.paths import CONFIGS_DIR
 
 class UnresolvedTaxonomyMappingError(Exception):
@@ -45,3 +46,15 @@ class TaxonomyMapper:
         Resolves a direct passthrough field name.
         """
         return self.resolve_column(field_name, "passthrough", rule_set_id)
+
+
+def resolve_feature_source_column(
+    mapper: TaxonomyMapper, definition: FeatureDefinition, label: str, rule_set_id: str,
+) -> str:
+    """Map a selected label to a source column, including the legacy passthrough fallback."""
+    try:
+        return mapper.resolve_column(label, definition.expected_source_metric, rule_set_id)
+    except UnresolvedTaxonomyMappingError:
+        if definition.aggregation_method == "passthrough" and definition.ontology_iri is None:
+            return mapper.resolve_passthrough(label, rule_set_id)
+        raise

@@ -25,3 +25,17 @@ def load_snapshot_policy(path: str | Path = None) -> Dict[str, Any]:
     if not path:
         path = CONFIGS_DIR / "data" / "snapshot_policy.yaml"
     return load_yaml_config(path)
+
+
+def load_supabase_settings(path: Path) -> dict[str, str]:
+    """Read local CLI defaults without exposing connection details in errors."""
+    try:
+        settings = load_yaml_config(path)
+    except (OSError, yaml.YAMLError):
+        raise ValueError(f"Could not read Supabase configuration from '{path}'.") from None
+    keys = {"dsn", "ds_id", "pipeline_run_id", "pipeline_config", "rule_set_version", "scenario_id"}
+    if not isinstance(settings, dict) or any(
+        key not in keys or not isinstance(value, str) for key, value in settings.items()
+    ):
+        raise ValueError(f"Supabase configuration '{path}' must use the keys and text values in the example.")
+    return settings

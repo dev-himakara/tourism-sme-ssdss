@@ -233,11 +233,13 @@ class EvidenceReadinessEvaluator:
     @staticmethod
     def _validate_value(check: ReadinessCheckRule, val: Any) -> Optional[ReadinessReason]:
         ctype = check.check_type
-        if ctype == "finite_non_negative_float":
+        if ctype in ("finite_non_negative_float", "non_negative_whole_number"):
+            requires_whole_number = ctype == "non_negative_whole_number"
             if isinstance(val, bool) or not isinstance(val, (int, float)):
+                expected = "whole number" if requires_whole_number else "numeric value"
                 return ReadinessReason(
                     "WRONG_TYPE", ReadinessStatus.INVALID_INPUT, check.input_key, check.stage,
-                    f"Input '{check.input_key}' expected numeric value, got {type(val).__name__}.",
+                    f"Input '{check.input_key}' expected {expected}, got {type(val).__name__}.",
                 )
             num = float(val)
             if not math.isfinite(num):
@@ -250,33 +252,7 @@ class EvidenceReadinessEvaluator:
                     "NEGATIVE_VALUE", ReadinessStatus.INVALID_INPUT, check.input_key, check.stage,
                     f"Input '{check.input_key}' must be non-negative (got {num}).",
                 )
-            if (check.min_value is not None and num < check.min_value) or (
-                check.max_value is not None and num > check.max_value
-            ):
-                return ReadinessReason(
-                    "OUT_OF_RANGE", ReadinessStatus.INVALID_INPUT, check.input_key, check.stage,
-                    f"Input '{check.input_key}' value {num} is outside configured range.",
-                )
-            return None
-
-        if ctype == "non_negative_whole_number":
-            if isinstance(val, bool) or not isinstance(val, (int, float)):
-                return ReadinessReason(
-                    "WRONG_TYPE", ReadinessStatus.INVALID_INPUT, check.input_key, check.stage,
-                    f"Input '{check.input_key}' expected whole number, got {type(val).__name__}.",
-                )
-            num = float(val)
-            if not math.isfinite(num):
-                return ReadinessReason(
-                    "NON_FINITE_VALUE", ReadinessStatus.INVALID_INPUT, check.input_key, check.stage,
-                    f"Input '{check.input_key}' must be finite.",
-                )
-            if num < 0:
-                return ReadinessReason(
-                    "NEGATIVE_VALUE", ReadinessStatus.INVALID_INPUT, check.input_key, check.stage,
-                    f"Input '{check.input_key}' must be non-negative (got {num}).",
-                )
-            if not num.is_integer():
+            if requires_whole_number and not num.is_integer():
                 return ReadinessReason(
                     "NON_WHOLE_NUMBER", ReadinessStatus.INVALID_INPUT, check.input_key, check.stage,
                     f"Input '{check.input_key}' must be a whole number (got {val}).",

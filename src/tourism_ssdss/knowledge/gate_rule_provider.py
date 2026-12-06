@@ -7,12 +7,25 @@ from tourism_ssdss.features.contracts import (
     CoveragePolicy, GateRule, ReadinessCheckRule, ReadinessPolicy,
 )
 from tourism_ssdss.knowledge.contracts import RuleSet
-from tourism_ssdss.knowledge.taxonomy_mapper import TaxonomyMapper, UnresolvedTaxonomyMappingError
+from tourism_ssdss.knowledge.taxonomy_mapper import TaxonomyMapper, resolve_feature_source_column
 from tourism_ssdss.exceptions import ConfigurationError
 from tourism_ssdss.utils.paths import CONFIGS_DIR
 
 class GateConfigError(ConfigurationError):
     pass
+
+
+def detect_gate_config_type(path: Path) -> str | None:
+    """Identify supported gate configurations from their top-level fields."""
+    if not path.exists():
+        return None
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        return None
+    if data.get("policy_type") == "evidence_readiness":
+        return "evidence_readiness"
+    return "legacy" if "rules" in data else None
+
 
 class GateConfigProvider:
     ALLOWED_OPERATORS = {"equals", "not_equals", "greater_than", "less_than", "greater_or_equal", "less_or_equal"}
@@ -151,7 +164,13 @@ class GateConfigProvider:
             )
 
         coverage_policy = self._parse_coverage_policy(data.get("coverage_policy"), config_file_name)
-        feature_ids, output_cols, active_feature_defs = self._load_feature_contract(feature_definitions_path)
+        component_rules = getattr(rule_set, "component_rules", ())
+        if component_rules:
+            active_feature_defs = [fd for rule in component_rules for fd in rule.indicators]
+            feature_ids = {fd.feature_id for fd in active_feature_defs}
+            output_cols = {fd.output_column_name for fd in active_feature_defs}
+        else:
+            feature_ids, output_cols, active_feature_defs = self._load_feature_contract(feature_definitions_path)
 
         raw_checks = data.get("checks")
         if not isinstance(raw_checks, list) or not raw_checks:
@@ -240,6 +259,14 @@ class GateConfigProvider:
             self._validate_against_feature_contract(
                 checks, rule_set, active_feature_defs, mapping_path, config_file_name
             )
+        if component_rules:
+            required_post = {c.input_key for c in checks if c.stage == "post_derivation" and c.required}
+            missing_post = [
+                fd.feature_id for fd in active_feature_defs
+                if not {fd.feature_id, fd.output_column_name}.intersection(required_post)
+            ]
+            if missing_post:
+                raise GateConfigError(f"Missing required post_derivation checks for {sorted(missing_post)}.")
 
         return ReadinessPolicy(
             policy_id=str(data["policy_id"]),
@@ -300,15 +327,10 @@ class GateConfigProvider:
         expected_raw = set()
         for fd in feature_defs:
             labels = getattr(rule_set, fd.source_selector_type)
+            if not labels and rule_set.component_rules:
+                raise GateConfigError(f"Ontology indicator '{fd.feature_id}' has no selected evidence inputs.")
             for label in labels:
-                try:
-                    col = mapper.resolve_column(label, fd.expected_source_metric, rule_set.rule_set_id)
-                except UnresolvedTaxonomyMappingError:
-                    if fd.aggregation_method == "passthrough":
-                        col = mapper.resolve_passthrough(label, rule_set.rule_set_id)
-                    else:
-                        raise
-                expected_raw.add(col)
+                expected_raw.add(resolve_feature_source_column(mapper, fd, label, rule_set.rule_set_id))
         missing = expected_raw - pre_required
         if missing:
             raise GateConfigError(

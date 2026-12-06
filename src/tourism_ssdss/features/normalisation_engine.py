@@ -124,6 +124,7 @@ class NormalisationEngine:
             active_for_aggregation=active,
             neutral_value=neutral,
             warning_message=warning,
+            direction=spec.direction,
         )
         return normalised, benchmark
 

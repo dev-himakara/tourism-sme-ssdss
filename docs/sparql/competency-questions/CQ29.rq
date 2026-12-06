@@ -1,0 +1,23 @@
+# CQ29 | PARTIAL | What factors explain a low viability result?
+# Traces the scored GN's raw indicators and explanation of weighted contributions. No Low tier is assigned. Change the GN code to inspect a case of interest.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?evaluation ?gnId ?rank ?score ?tier ?factorName ?indicatorValue ?unit ?explanation
+WHERE {
+  VALUES ?gnId { "LK3239075"^^xsd:string }
+  ?gn a tsvo:GNDivision ; tsvo:hasIdentifier ?gnId .
+  ?assessment a tsvo:ViabilityAssessment ;
+      tsvo:assessesGNDivision ?gn ;
+      tsvo:forBusinessCategory tsvo:Accommodation ;
+      tsvo:generatedByModelRun ?evaluation .
+  ?assessment tsvo:hasSuitabilityScore ?score ; tsvo:hasRank ?rank ;
+      tsvo:hasExplanation/tsvo:hasExplanationText ?explanation ;
+      tsvo:hasViabilityFactor ?factor .
+  ?factor tsvo:hasFactorType/rdfs:label ?factorName ;
+      tsvo:supportedByMeasure ?observation .
+  ?observation tsvo:hasNumericValue ?indicatorValue ; tsvo:hasUnit ?unit .
+  OPTIONAL { ?assessment tsvo:hasViabilityTier ?tier . }
+}
+ORDER BY ?evaluation ?factorName

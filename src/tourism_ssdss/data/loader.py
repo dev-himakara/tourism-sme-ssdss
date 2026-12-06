@@ -44,6 +44,14 @@ def load_gn_master_dataset(
     else:
         raise ValueError(f"Unsupported file extension: {path.suffix}")
 
+    return prepare_gn_master_dataset(df, str(path), schema_config_path)
+
+
+def prepare_gn_master_dataset(
+    df: pd.DataFrame, source_name: str, schema_config_path: str | Path | None = None,
+) -> LoadResult:
+    """Validate and type GN master rows from any input source."""
+    df = df.copy()
     schema_config = load_schema_config(schema_config_path)
     schema_version = schema_config.get("version", "unknown")
     columns_config = schema_config.get("columns", {})
@@ -58,19 +66,16 @@ def load_gn_master_dataset(
     for col in optional_cols:
         if col not in df.columns:
             dtype = columns_config[col].get("dtype", "string")
-            if dtype == "datetime64[ns]":
-                df[col] = pd.Series(dtype="datetime64[ns]")
-            else:
-                df[col] = pd.Series(dtype=dtype)
+            df[col] = pd.Series(index=df.index, dtype="boolean" if dtype == "bool" else dtype)
             logger.warning(f"Optional '{col}' missing; added with all null values.")
 
     try:
         for col, meta in columns_config.items():
-            if col not in df.columns:
-                continue
             dtype = meta.get("dtype")
             if dtype == "datetime64[ns]":
-                df[col] = pd.to_datetime(df[col], errors='raise')
+                df[col] = pd.to_datetime(df[col], errors="raise", utc=True).dt.tz_localize(None).astype(dtype)
+            elif dtype == "bool" and df[col].isna().any():
+                df[col] = df[col].astype("boolean")
             else:
                 df[col] = df[col].astype(dtype)
     except (ValueError, TypeError) as e:
@@ -82,14 +87,8 @@ def load_gn_master_dataset(
 
     run_ids = df['pipeline_run_id'].unique().tolist()
     logger.info(
-        f"Loaded {path.name}: {len(df)} rows, {len(df.columns)} columns. "
+        f"Loaded {source_name}: {len(df)} rows, {len(df.columns)} columns. "
         f"Pipeline Run IDs: {run_ids}"
     )
 
-    return LoadResult(df=df, source_file_path=str(path), schema_version=schema_version)
-
-def load_ds_context_table(file_path: str | Path) -> pd.DataFrame:
-    raise NotImplementedError("DS-level context table loader is not yet implemented.")
-
-def load_run_metadata_table(file_path: str | Path) -> pd.DataFrame:
-    raise NotImplementedError("Run-metadata table loader is not yet implemented.")
+    return LoadResult(df=df, source_file_path=source_name, schema_version=schema_version)

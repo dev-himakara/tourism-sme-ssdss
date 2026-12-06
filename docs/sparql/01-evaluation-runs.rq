@@ -1,0 +1,20 @@
+# Which data, rules, scenario and readiness policy produced each evaluation?
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX dec:  <https://www.ruh.ac.lk/ontology/tsvo-decision-knowledge#>
+PREFIX res:  <https://www.ruh.ac.lk/ontology/tsvo-results#>
+
+SELECT ?evaluation ?runId ?evaluatedAt ?datasetId ?scenario ?scenarioVersion
+       ?ruleSet ?ruleVersion ?policy ?policyVersion
+WHERE {
+  ?evaluation a tsvo:ModelRun ;
+      tsvo:hasRunIdentifier ?runId ;
+      tsvo:hasRunTime ?evaluatedAt ;
+      res:usedDatasetVersion/tsvo:hasDatasetVersionIdentifier ?datasetId ;
+      res:usedDecisionRuleSet ?ruleSet ;
+      res:hasScenarioId ?scenario ;
+      res:hasScenarioVersion ?scenarioVersion ;
+      res:hasReadinessPolicyId ?policy ;
+      res:hasReadinessPolicyVersion ?policyVersion .
+  OPTIONAL { ?ruleSet dec:hasRuleSetVersion ?ruleVersion . }
+}
+ORDER BY DESC(?evaluatedAt) ?evaluation

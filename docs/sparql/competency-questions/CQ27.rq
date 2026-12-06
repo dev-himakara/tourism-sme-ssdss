@@ -1,0 +1,17 @@
+# CQ27 | UNAVAILABLE | What is the viability tier of a given GN?
+# Returns the score with a blank tier. Published scores and ranks do not assert High, Medium or Low viability.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?evaluation ?gnId ?score ?tier
+WHERE {
+  VALUES ?gnId { "LK3239180"^^xsd:string }
+  ?gn a tsvo:GNDivision ; tsvo:hasIdentifier ?gnId .
+  ?assessment a tsvo:ViabilityAssessment ;
+      tsvo:assessesGNDivision ?gn ;
+      tsvo:forBusinessCategory tsvo:Accommodation ;
+      tsvo:generatedByModelRun ?evaluation .
+  ?assessment tsvo:hasSuitabilityScore ?score .
+  OPTIONAL { ?assessment tsvo:hasViabilityTier ?tier . }
+}
+ORDER BY ?evaluation

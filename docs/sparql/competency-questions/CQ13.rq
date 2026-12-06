@@ -1,0 +1,8 @@
+# CQ13 | UNAVAILABLE | What POI group does a specific attraction belong to?
+# Requires individual attractions. Add VALUES ?attraction to select an attraction once records are loaded.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+
+SELECT ?attraction ?poiGroup
+WHERE {
+  ?attraction a tsvo:TouristAttraction ; tsvo:hasPOIGroup ?poiGroup .
+}

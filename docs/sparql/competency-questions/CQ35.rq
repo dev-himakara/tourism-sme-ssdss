@@ -1,0 +1,27 @@
+# CQ35 | PARTIAL | Does a GN have low competitor density and high complementary-business density?
+# Shows competitor density and complementary count. It needs GN area and justified thresholds to answer the Boolean classification.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX dec:  <https://www.ruh.ac.lk/ontology/tsvo-decision-knowledge#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?evaluation ?gnId ?competitorDensity ?complementaryCount ?marketBalanceStatus
+WHERE {
+  VALUES ?gnId { "LK3239180"^^xsd:string }
+  ?gn a tsvo:GNDivision ; tsvo:hasIdentifier ?gnId .
+  ?assessment a tsvo:ViabilityAssessment ;
+      tsvo:assessesGNDivision ?gn ;
+      tsvo:forBusinessCategory tsvo:Accommodation ;
+      tsvo:generatedByModelRun ?evaluation .
+  ?assessment tsvo:usesMarketStructureAssessment ?market .
+  ?market tsvo:usesMeasure ?densityObservation .
+  ?competitorDensityDefinition dec:hasFeatureId "direct_competitor_density"^^xsd:string .
+  ?competitorDensityMeasure rdfs:seeAlso ?competitorDensityDefinition .
+  ?densityObservation tsvo:hasMeasureType ?competitorDensityMeasure ; tsvo:hasNumericValue ?competitorDensity .
+  ?market tsvo:usesMeasure ?countObservation .
+  ?complementaryCountDefinition dec:hasFeatureId "complementary_business_count"^^xsd:string .
+  ?complementaryCountMeasure rdfs:seeAlso ?complementaryCountDefinition .
+  ?countObservation tsvo:hasMeasureType ?complementaryCountMeasure ; tsvo:hasNumericValue ?complementaryCount .
+  OPTIONAL { ?market tsvo:hasMarketBalanceStatus ?marketBalanceStatus . }
+}
+ORDER BY ?evaluation

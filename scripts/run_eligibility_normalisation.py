@@ -3,8 +3,6 @@ import logging
 import sys
 from pathlib import Path
 
-import yaml
-
 if __package__:
     from . import _bootstrap
 else:
@@ -13,20 +11,14 @@ else:
 
 from tourism_ssdss.data.loader import load_gn_master_dataset
 from tourism_ssdss.features.eligibility_normalisation_service import EligibilityAndNormalisationService
+from tourism_ssdss.knowledge.gate_rule_provider import detect_gate_config_type
+from tourism_ssdss.mcda.yaml_provider import YamlScenarioProvider
 from tourism_ssdss.utils.artifacts import load_pickle, output_timestamp, save_pickle
 from tourism_ssdss.utils.logging import configure_cli_logging
 from tourism_ssdss.utils.paths import CONFIGS_DIR, DATA_DIR
 
 configure_cli_logging()
 logger = logging.getLogger(__name__)
-
-
-def _is_readiness_policy(gates_dir: Path, config_file_name: str) -> bool:
-    path = gates_dir / config_file_name
-    if not path.exists():
-        return False
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    return isinstance(data, dict) and data.get("policy_type") == "evidence_readiness"
 
 
 def main():
@@ -48,6 +40,7 @@ def main():
         help="Path to normalisation config (defaults to category_indicator_definitions.yaml)",
     )
 
+    parser.add_argument("--scenario-id", help="Optional scenario that specifies normalisation direction overrides")
     args = parser.parse_args()
 
     derivation_result_path = Path(args.derivation_result)
@@ -57,6 +50,10 @@ def main():
 
     logger.info(f"Loading DerivationResult from {derivation_result_path}")
     derivation_result = load_pickle(derivation_result_path)
+    directions = None
+    if args.scenario_id:
+        scenario = YamlScenarioProvider(CONFIGS_DIR / "scenarios").load_scenario(args.scenario_id)
+        directions = scenario.normalisation_directions
 
     service = EligibilityAndNormalisationService(
         feature_definitions_path=Path(args.normalisation_config)
@@ -66,7 +63,8 @@ def main():
     output_dir.mkdir(parents=True, exist_ok=True)
     timestamp = output_timestamp()
 
-    if _is_readiness_policy(service.gate_config_provider.gates_dir, args.gate_config):
+    gate_path = service.gate_config_provider.gates_dir / args.gate_config
+    if detect_gate_config_type(gate_path) == "evidence_readiness":
         logger.info(f"Running Evidence-Readiness and Normalisation Pipeline using policy: {args.gate_config}")
         try:
             category = getattr(derivation_result, "proposed_business_category", "Accommodation")
@@ -85,7 +83,7 @@ def main():
                     stage="post_derivation",
                 )
             readiness_report = service.evaluate_post_derivation_readiness(derivation_result, policy, pre_results)
-            norm_result = service.normalise_ready(derivation_result, readiness_report)
+            norm_result = service.normalise_ready(derivation_result, readiness_report, directions=directions)
         except Exception as e:
             logger.error(f"Pipeline failed: {str(e)}")
             sys.exit(1)
@@ -103,7 +101,9 @@ def main():
     else:
         logger.info(f"Running legacy Eligibility and Normalisation Pipeline using gate config: {args.gate_config}")
         try:
-            gate_report, norm_result = service.run_pipeline(derivation_result, args.gate_config)
+            gate_report, norm_result = service.run_pipeline(
+                derivation_result, args.gate_config, directions=directions,
+            )
         except Exception as e:
             logger.error(f"Pipeline failed: {str(e)}")
             sys.exit(1)

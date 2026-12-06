@@ -7,7 +7,7 @@ Reviewed on 1 November 2026 against the local repository. This review concerns t
 - Replace promises to specify implemented methods later with the actual checks, formulas, eligibility rule, scenario weights, and output interpretation.
 - Describe the current scope as an accommodation prototype. Five business categories occur in the input schema, but only accommodation has a configured assessment rule set and gate file.
 - State that YAML is the working rule source. `OntologyRuleProvider.resolve_rules()` raises `NotImplementedError`.
-- Add the operational-bounds alignment check before fresh assessment. Distinguish bounding-box checks from point-in-polygon or polygon-geometry validation; `check_geometry_sanity()` is a placeholder.
+- Add the operational-bounds alignment check before fresh assessment. Describe spatial validation as a bounding-box check. Point-in-polygon and polygon-geometry validation are outside the implemented scope.
 - Describe duplicate detection, not automatic deduplication. The DS identifier check verifies presence, not membership in an independently loaded parent table.
 - Distinguish storing a quality report from storing recalculated quality flags: snapshots contain `load_result.df`, while validation returns a separate flagged dataframe.
 - Qualify reproducibility. The derivation stage uses `quality_report.pipeline_run_id` as `snapshot_id`, and this identifier flows to downstream artifacts. Saved manifests also show incomplete configuration provenance.

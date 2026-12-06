@@ -1,0 +1,18 @@
+# Which GNs have the highest accommodation suitability in this evaluation?
+# If several exports are loaded, add VALUES ?evaluation { <run-IRI-from-query-01> }.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX res:  <https://www.ruh.ac.lk/ontology/tsvo-results#>
+
+SELECT ?evaluation ?scenario ?datasetId ?gnId ?rank ?score
+WHERE {
+  ?assessment a res:MCDAAssessment ;
+      tsvo:forBusinessCategory tsvo:Accommodation ;
+      tsvo:assessesGNDivision/tsvo:hasIdentifier ?gnId ;
+      res:generatedByMCDARun ?evaluation ;
+      res:hasMCDARank ?rank ;
+      res:hasMCDAScore ?score .
+  ?evaluation res:hasScenarioId ?scenario ;
+      res:usedDatasetVersion/tsvo:hasDatasetVersionIdentifier ?datasetId .
+  FILTER(?rank <= 10)
+}
+ORDER BY ?evaluation ?rank ?gnId

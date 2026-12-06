@@ -113,7 +113,7 @@ Run the existing and added compatibility tests from the project root:
 
 ```powershell
 $env:PYTHONPATH = Join-Path (Get-Location) "src"
-.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pytest -q tests
 ```
 
 The added tests cover configuration reloads and failures, engine injection,

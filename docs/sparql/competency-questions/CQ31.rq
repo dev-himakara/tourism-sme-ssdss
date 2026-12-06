@@ -1,0 +1,24 @@
+# CQ31 | UNAVAILABLE | How do rankings change when the proposed business category changes?
+# Needs results for two categories for the same GN and dataset. Use comparable scenarios and scoring cohorts. Only Accommodation is assessed in this export.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX res:  <https://www.ruh.ac.lk/ontology/tsvo-results#>
+
+SELECT ?datasetId ?gnId ?categoryA ?rankA ?categoryB ?rankB ?evaluationA ?evaluationB
+WHERE {
+  ?a a tsvo:ViabilityAssessment ;
+      tsvo:assessesGNDivision ?gn ;
+      tsvo:forBusinessCategory ?categoryA ;
+      tsvo:hasRank ?rankA ;
+      tsvo:generatedByModelRun ?evaluationA .
+  ?b a tsvo:ViabilityAssessment ;
+      tsvo:assessesGNDivision ?gn ;
+      tsvo:forBusinessCategory ?categoryB ;
+      tsvo:hasRank ?rankB ;
+      tsvo:generatedByModelRun ?evaluationB .
+  ?gn tsvo:hasIdentifier ?gnId .
+  ?evaluationA res:usedDatasetVersion ?dataset .
+  ?evaluationB res:usedDatasetVersion ?dataset .
+  ?dataset tsvo:hasDatasetVersionIdentifier ?datasetId .
+  FILTER(STR(?categoryA) < STR(?categoryB))
+}
+ORDER BY ?datasetId ?categoryA ?categoryB ?gnId

@@ -1,6 +1,5 @@
 from tourism_ssdss.exceptions import AggregationError
 import math
-from typing import Dict, List, Tuple
 from tourism_ssdss.mcda.contracts import ScenarioSpec, ResolvedWeightSet
 from tourism_ssdss.features.contracts import NormalisedFeatureSet
 

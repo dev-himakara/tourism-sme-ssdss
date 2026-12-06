@@ -1,0 +1,19 @@
+# CQ21 | PARTIAL | Which GNs exceed a user-supplied road-distance cutoff?
+# Example limit is 1 km. Returns exported observations above the limit and does not assign an ontology accessibility status. Observations cover scored GNs.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT DISTINCT ?dsId ?gnId ?datasetId ?distanceMetres ?limitMetres
+WHERE {
+  VALUES ?dsId { "LK3239"^^xsd:string }
+  ?gn tsvo:belongsToDSDivision/tsvo:hasIdentifier ?dsId ;
+      tsvo:hasIdentifier ?gnId .
+  VALUES ?limitMetres { 1000 }
+  ?observation tsvo:observedFor ?gn ;
+      tsvo:computedFromDataset/tsvo:hasDatasetVersionIdentifier ?datasetId ;
+      tsvo:hasMeasureType tsvo:NearestMainRoadDistance ;
+      tsvo:hasUnit "m"^^xsd:string ;
+      tsvo:hasNumericValue ?distanceMetres .
+  FILTER(?distanceMetres > ?limitMetres)
+}
+ORDER BY ?datasetId DESC(?distanceMetres) ?gnId
