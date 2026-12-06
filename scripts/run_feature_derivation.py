@@ -58,13 +58,7 @@ def main():
         rule_set_version="1.0.0"
     )
 
-    if args.rule_provider == "yaml":
-        provider = YAMLRuleProvider()
-    elif args.rule_provider == "ontology":
-        provider = OntologyRuleProvider()
-    else:
-        logger.error(f"Unsupported provider: {args.rule_provider}")
-        sys.exit(1)
+    provider = YAMLRuleProvider() if args.rule_provider == "yaml" else OntologyRuleProvider()
 
     service = FeatureDerivationService(rule_provider=provider)
 

@@ -5,7 +5,7 @@ Loads the authoritative sri_lanka_operational_bbox from the shared config/settin
 from dataclasses import dataclass
 import yaml
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Optional
 
 from tourism_ssdss.utils.paths import PROJECT_ROOT
 

@@ -7,12 +7,25 @@ from tourism_ssdss.features.contracts import (
     CoveragePolicy, GateRule, ReadinessCheckRule, ReadinessPolicy,
 )
 from tourism_ssdss.knowledge.contracts import RuleSet
-from tourism_ssdss.knowledge.taxonomy_mapper import TaxonomyMapper, UnresolvedTaxonomyMappingError
+from tourism_ssdss.knowledge.taxonomy_mapper import TaxonomyMapper, resolve_feature_source_column
 from tourism_ssdss.exceptions import ConfigurationError
 from tourism_ssdss.utils.paths import CONFIGS_DIR
 
 class GateConfigError(ConfigurationError):
     pass
+
+
+def detect_gate_config_type(path: Path) -> str | None:
+    """Identify supported gate configurations from their top-level fields."""
+    if not path.exists():
+        return None
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        return None
+    if data.get("policy_type") == "evidence_readiness":
+        return "evidence_readiness"
+    return "legacy" if "rules" in data else None
+
 
 class GateConfigProvider:
     ALLOWED_OPERATORS = {"equals", "not_equals", "greater_than", "less_than", "greater_or_equal", "less_or_equal"}
@@ -317,14 +330,7 @@ class GateConfigProvider:
             if not labels and rule_set.component_rules:
                 raise GateConfigError(f"Ontology indicator '{fd.feature_id}' has no selected evidence inputs.")
             for label in labels:
-                try:
-                    col = mapper.resolve_column(label, fd.expected_source_metric, rule_set.rule_set_id)
-                except UnresolvedTaxonomyMappingError:
-                    if fd.aggregation_method == "passthrough" and fd.ontology_iri is None:
-                        col = mapper.resolve_passthrough(label, rule_set.rule_set_id)
-                    else:
-                        raise
-                expected_raw.add(col)
+                expected_raw.add(resolve_feature_source_column(mapper, fd, label, rule_set.rule_set_id))
         missing = expected_raw - pre_required
         if missing:
             raise GateConfigError(

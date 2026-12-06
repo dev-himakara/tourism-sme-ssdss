@@ -69,28 +69,7 @@ class EligibilityAndNormalisationService:
             gate_config_version=gate_config_version
         )
 
-        # 3. Load Normalisation Specs
-        specs, norm_version = self.load_normalisation_specs(directions)
-        configured_ids = {spec.feature_id for spec in specs}
-        for column, metadata in derivation_result.feature_metadata.items():
-            feature_id = metadata.get("feature_id")
-            if feature_id not in configured_ids:
-                raise NormalisationError(
-                    f"Feature '{feature_id}' is missing from the normalisation config "
-                    f"'{self.feature_definitions_path}', cannot determine direction/method (column '{column}')."
-                )
-
-        # 4. Run Normalisation
-        normalised_features = self.normalisation_engine.process(
-            derivation_result=derivation_result,
-            gate_report=gate_report,
-            specs=specs,
-            normalisation_config_version=norm_version
-        )
-        if directions:
-            normalised_features.direction_overrides = dict(directions)
-
-        return gate_report, normalised_features
+        return gate_report, self._normalise(derivation_result, gate_report, directions)
 
     def evaluate_pre_derivation_readiness(
         self,
@@ -118,6 +97,14 @@ class EligibilityAndNormalisationService:
         *,
         directions: Mapping[str, str] | None = None,
     ) -> NormalisedFeatureSet:
+        return self._normalise(derivation_result, readiness_report, directions)
+
+    def _normalise(
+        self,
+        derivation_result: DerivationResult,
+        report: GateReport | ReadinessReport,
+        directions: Mapping[str, str] | None,
+    ) -> NormalisedFeatureSet:
         specs, norm_version = self.load_normalisation_specs(directions)
         configured_ids = {spec.feature_id for spec in specs}
         for column, metadata in derivation_result.feature_metadata.items():
@@ -129,7 +116,7 @@ class EligibilityAndNormalisationService:
                 )
         normalised = self.normalisation_engine.process(
             derivation_result=derivation_result,
-            gate_report=readiness_report,
+            gate_report=report,
             specs=specs,
             normalisation_config_version=norm_version,
         )

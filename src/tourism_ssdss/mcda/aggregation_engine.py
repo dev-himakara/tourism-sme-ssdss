@@ -20,9 +20,6 @@ class WeightedSumAggregationEngine:
 
         benchmark_map = {bm.feature_id: bm for bm in norm_set.benchmarks}
 
-        # We need the column mapping to get values from dataframe
-        # In our normalisation implementation, NormalisationBenchmark has 'column_name'
-
         contributions_list = []
         scores_map = {gn_id: 0.0 for gn_id in df['gn_id']}
 
@@ -43,7 +40,7 @@ class WeightedSumAggregationEngine:
             eff_weight = resolved_weights.effective_weights[fid]
             conf_weight = resolved_weights.configured_weights[fid]
 
-            for idx, row in df.iterrows():
+            for _, row in df.iterrows():
                 gn_id = row['gn_id']
                 val = row[col_name]
 

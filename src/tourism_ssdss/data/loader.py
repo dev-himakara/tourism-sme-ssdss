@@ -71,8 +71,6 @@ def prepare_gn_master_dataset(
 
     try:
         for col, meta in columns_config.items():
-            if col not in df.columns:
-                continue
             dtype = meta.get("dtype")
             if dtype == "datetime64[ns]":
                 df[col] = pd.to_datetime(df[col], errors="raise", utc=True).dt.tz_localize(None).astype(dtype)
@@ -94,9 +92,3 @@ def prepare_gn_master_dataset(
     )
 
     return LoadResult(df=df, source_file_path=source_name, schema_version=schema_version)
-
-def load_ds_context_table(file_path: str | Path) -> pd.DataFrame:
-    raise NotImplementedError("DS-level context table loader is not yet implemented.")
-
-def load_run_metadata_table(file_path: str | Path) -> pd.DataFrame:
-    raise NotImplementedError("Run-metadata table loader is not yet implemented.")

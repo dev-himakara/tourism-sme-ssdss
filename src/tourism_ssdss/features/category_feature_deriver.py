@@ -8,7 +8,7 @@ import numpy as np
 
 from tourism_ssdss.data.contracts import LoadResult, QualityReport
 from tourism_ssdss.knowledge.contracts import RuleSet, FeatureDefinition, DerivationResult, FeatureMetadata, RULE_SOURCE_SELECTORS
-from tourism_ssdss.knowledge.taxonomy_mapper import TaxonomyMapper, UnresolvedTaxonomyMappingError
+from tourism_ssdss.knowledge.taxonomy_mapper import TaxonomyMapper, resolve_feature_source_column
 
 class FeatureDerivationError(Exception):
     pass
@@ -71,16 +71,8 @@ class CategoryFeatureDeriver:
             source_labels = getattr(rule_set, fd.source_selector_type)
 
             resolved_cols = []
-            # Normal aggregation
             for label in source_labels:
-                try:
-                    col = self.taxonomy_mapper.resolve_column(label, fd.expected_source_metric, rule_set.rule_set_id)
-                except UnresolvedTaxonomyMappingError:
-                    if fd.aggregation_method == "passthrough" and fd.ontology_iri is None:
-                        col = self.taxonomy_mapper.resolve_passthrough(label, rule_set.rule_set_id)
-                    else:
-                        raise
-
+                col = resolve_feature_source_column(self.taxonomy_mapper, fd, label, rule_set.rule_set_id)
                 if col not in df.columns:
                     raise FeatureDerivationError(f"Mapped column '{col}' missing from Data Layer LoadResult.")
                 resolved_cols.append(col)
@@ -100,10 +92,11 @@ class CategoryFeatureDeriver:
                         )
 
             # Apply aggregation
-            if fd.aggregation_method == "sum":
+            if fd.aggregation_method in ("sum", "passthrough"):
                 if not resolved_cols:
-                    out_df[fd.output_column_name] = 0
+                    out_df[fd.output_column_name] = None if fd.aggregation_method == "passthrough" else 0
                 else:
+                    # The legacy passthrough aggregates multiple mapped sources by summing them.
                     out_df[fd.output_column_name] = df[resolved_cols].sum(axis=1, skipna=True)
             elif fd.aggregation_method == "mean":
                 if not resolved_cols:
@@ -115,12 +108,6 @@ class CategoryFeatureDeriver:
                     out_df[fd.output_column_name] = 0
                 else:
                     out_df[fd.output_column_name] = df[resolved_cols].min(axis=1, skipna=True)
-            elif fd.aggregation_method == "passthrough":
-                if not resolved_cols:
-                    out_df[fd.output_column_name] = None
-                else:
-                    # Preserve the existing additive passthrough behaviour.
-                    out_df[fd.output_column_name] = df[resolved_cols].sum(axis=1, skipna=True)
             else:
                 raise FeatureDerivationError(f"Unsupported aggregation method: {fd.aggregation_method}")
 

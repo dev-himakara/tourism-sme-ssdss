@@ -145,9 +145,6 @@ def check_missing_data(df: pd.DataFrame, rules: Dict[str, Any], schema: Dict[str
                     
     return issues
 
-def check_geometry_sanity(df: pd.DataFrame) -> List[QualityIssue]:
-    return []
-
 def check_category_completeness(df: pd.DataFrame, rules: Dict[str, Any]) -> List[QualityIssue]:
     issues = []
     config = rules.get("consistency", {})
@@ -180,7 +177,6 @@ def validate_gn_dataset(load_result: LoadResult, validation_rules_path: str | Pa
     issues.extend(check_ranges(df, rules))
     issues.extend(check_consistency(df, rules))
     issues.extend(check_missing_data(df, rules, schema))
-    issues.extend(check_geometry_sanity(df))
     issues.extend(check_category_completeness(df, rules))
     
     df["data_quality_flag"] = "High"

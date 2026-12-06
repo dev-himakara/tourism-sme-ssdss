@@ -2,7 +2,7 @@
 YAML-based provider for business-category rules.
 """
 from pathlib import Path
-from typing import Optional, Dict, Any
+from typing import Optional
 import yaml
 
 from tourism_ssdss.knowledge.contracts import RuleSet, RuleProvider, RuleNotFoundError, RuleValidationError
