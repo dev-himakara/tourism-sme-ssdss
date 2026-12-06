@@ -1,0 +1,5 @@
+sri_lanka_operational_bbox: &operational_bbox
+  min_lat: 5.91
+  max_lat: 9.83
+  min_lon: 79.52
+  max_lon: 81.88
