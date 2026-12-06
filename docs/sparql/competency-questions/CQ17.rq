@@ -1,0 +1,16 @@
+# CQ17 | UNAVAILABLE | Which attractions intersect more than one GN?
+# Requires attraction-level intersection links. Empty results under the present export do not establish that no intersections exist.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+
+SELECT DISTINCT ?attraction ?gnId
+WHERE {
+  {
+    SELECT ?attraction WHERE {
+      ?attraction a tsvo:TouristAttraction ; tsvo:intersectsGNDivision ?gn .
+    }
+    GROUP BY ?attraction
+    HAVING(COUNT(DISTINCT ?gn) > 1)
+  }
+  ?attraction tsvo:intersectsGNDivision/tsvo:hasIdentifier ?gnId .
+}
+ORDER BY ?attraction ?gnId

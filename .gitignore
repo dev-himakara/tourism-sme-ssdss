@@ -70,6 +70,7 @@ data/snapshots/*
 .env
 .env.*
 !.env.example
+/config/supabase.local.yaml
 
 # ==========================================
 # Operating System & IDE Files

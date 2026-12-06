@@ -1,0 +1,14 @@
+# CQ23 | UNAVAILABLE | Which categories are assigned as indirect competitors or substitutes?
+# No indirect competition relationship is populated. Direct and complementary categories do not establish substitute categories.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX res:  <https://www.ruh.ac.lk/ontology/tsvo-results#>
+
+SELECT DISTINCT ?evaluation ?ruleSet ?relatedCategory
+WHERE {
+  ?evaluation res:usedDecisionRuleSet ?ruleSet .
+  ?evaluation res:resolvedCompetitionRelationship ?relationship .
+  ?relationship a tsvo:IndirectCompetitionRelationship ;
+      tsvo:hasFocalCategory tsvo:Accommodation ;
+      tsvo:hasRelatedBusinessCategory ?relatedCategory ;
+      res:derivedFromRuleSet ?ruleSet .
+}

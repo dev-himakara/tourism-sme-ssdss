@@ -1,0 +1,29 @@
+# CQ26 | PARTIAL | Which GNs are tourism or non-tourism locations?
+# Returns attraction count and complementary-business count as evidence. The graph does not assign tourism-location classifications.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX dec:  <https://www.ruh.ac.lk/ontology/tsvo-decision-knowledge#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?evaluation ?gnId ?attractionsWithin2km ?complementaryCount ?tourismStatus
+WHERE {
+  VALUES ?dsId { "LK3239"^^xsd:string }
+  ?gn tsvo:belongsToDSDivision/tsvo:hasIdentifier ?dsId ;
+      tsvo:hasIdentifier ?gnId .
+  ?assessment a tsvo:ViabilityAssessment ;
+      tsvo:assessesGNDivision ?gn ;
+      tsvo:forBusinessCategory tsvo:Accommodation ;
+      tsvo:generatedByModelRun ?evaluation .
+  ?assessment tsvo:usesTourismLocationAssessment ?tourism .
+  ?assessment tsvo:usesMarketStructureAssessment ?market .
+  ?tourism tsvo:usesMeasure ?attractionObservation .
+  ?attractionsWithin2kmDefinition dec:hasFeatureId "relevant_attraction_count_2km"^^xsd:string .
+  ?attractionsWithin2kmMeasure rdfs:seeAlso ?attractionsWithin2kmDefinition .
+  ?attractionObservation tsvo:hasMeasureType ?attractionsWithin2kmMeasure ; tsvo:hasNumericValue ?attractionsWithin2km .
+  ?market tsvo:usesMeasure ?businessObservation .
+  ?complementaryCountDefinition dec:hasFeatureId "complementary_business_count"^^xsd:string .
+  ?complementaryCountMeasure rdfs:seeAlso ?complementaryCountDefinition .
+  ?businessObservation tsvo:hasMeasureType ?complementaryCountMeasure ; tsvo:hasNumericValue ?complementaryCount .
+  OPTIONAL { ?tourism tsvo:hasTourismLocationStatus ?tourismStatus . }
+}
+ORDER BY ?evaluation ?gnId

@@ -1,0 +1,17 @@
+# CQ18 | PARTIAL | What is the distance to the nearest bus station?
+# Available for scored GNs. A withheld GN may have a value in the source CSV that has not been exported.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?gnId ?datasetId ?distance ?unit
+WHERE {
+  VALUES ?gnId { "LK3239180"^^xsd:string }
+  ?gn a tsvo:GNDivision ; tsvo:hasIdentifier ?gnId .
+  ?observation a tsvo:SpatialMeasureObservation ;
+      tsvo:observedFor ?gn ;
+      tsvo:computedFromDataset/tsvo:hasDatasetVersionIdentifier ?datasetId ;
+      tsvo:hasMeasureType tsvo:NearestBusStationDistance ;
+      tsvo:hasNumericValue ?distance ;
+      tsvo:hasUnit ?unit .
+}
+ORDER BY ?datasetId

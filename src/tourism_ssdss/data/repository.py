@@ -1,12 +1,14 @@
 """
 Snapshot policy for the DSS Data Layer.
 """
+from dataclasses import asdict
 from datetime import datetime, timezone
 import getpass
 import hashlib
 import json
 from pathlib import Path
 from typing import Tuple, List
+from uuid import uuid4
 import pandas as pd
 
 from tourism_ssdss.data.contracts import LoadResult, QualityReport, SnapshotManifest, QualityIssue
@@ -30,6 +32,14 @@ def _file_sha256(path: Path) -> str:
         for chunk in iter(lambda: f.read(4096), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def _artifact_paths(directory: Path, names: list[str]) -> list[Path]:
+    if any(not name or name in {".", ".."} or Path(name).name != name for name in names):
+        raise ValueError("Snapshot artifact names must be filenames within the snapshot directory.")
+    if len({name.casefold() for name in names}) != len(names):
+        raise ValueError("Snapshot artifact filenames must be distinct.")
+    return [directory / name for name in names]
 
 def save_quality_report(report: QualityReport, output_path: str | Path) -> None:
     """Serialize the QualityReport to JSON."""
@@ -83,25 +93,21 @@ class SnapshotRepository:
         engine = policy.get("parquet_engine", "pyarrow")
         spatial_policy = policy.get("spatial_bounds", {})
 
+        capture = load_result.database_capture
         snapshot_id = generate_snapshot_id(quality_report.pipeline_run_id, prefix)
-        target_dir = self.snapshots_root / snapshot_id
+        if capture is not None:
+            if capture.pipeline_run_id != quality_report.pipeline_run_id:
+                raise ValueError("Database capture and quality report have different pipeline runs.")
+            snapshot_id = f"{snapshot_id}_{uuid4().hex}"
+        target_dir, = _artifact_paths(self.snapshots_root, [snapshot_id])
 
         if target_dir.exists():
             raise SnapshotAlreadyExistsError(f"Snapshot {snapshot_id} already exists.")
 
-        target_dir.mkdir(parents=True, exist_ok=True)
-
-        parquet_path = target_dir / dataset_name
         try:
             import pyarrow
         except ImportError:
             raise ImportError(f"{engine} is required to read/write DSS Parquet snapshots.")
-        load_result.df.to_parquet(parquet_path, index=False, engine=engine)
-
-        report_path = target_dir / report_name
-        save_quality_report(quality_report, report_path)
-
-        source_path = Path(load_result.source_file_path)
 
         try:
             username = getpass.getuser()
@@ -116,8 +122,10 @@ class SnapshotRepository:
             snapshot_id=snapshot_id,
             created_at_utc=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
             pipeline_run_id=quality_report.pipeline_run_id,
-            source_file_path=str(source_path),
-            source_file_checksum_sha256=_file_sha256(source_path),
+            source_file_path=load_result.source_file_path,
+            source_file_checksum_sha256=(
+                _file_sha256(Path(load_result.source_file_path)) if capture is None else "unknown"
+            ),
             row_count=len(load_result.df),
             column_count=len(load_result.df.columns),
             schema_config_path=str(schema_config_path),
@@ -135,24 +143,53 @@ class SnapshotRepository:
             spatial_validation_boundary_type=spatial_policy.get("boundary_type"),
             spatial_validation_result=quality_report.overall_status,
             coordinate_validation_timestamp=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-            dataset_extraction_timestamp=None,
+            dataset_extraction_timestamp=capture.extracted_at_utc if capture is not None else None,
             pipeline_repository_commit=pipeline_repository_commit,
             dss_repository_commit=dss_repository_commit,
             overall_quality_status=quality_report.overall_status,
             critical_issue_count=quality_report.critical_issue_count,
             warning_issue_count=quality_report.warning_issue_count,
             created_by=username,
-            notes=None
+            source_table=capture.source_table if capture is not None else None,
+            source_ds_id=capture.ds_id if capture is not None else None,
         )
 
-        import dataclasses
-        with open(target_dir / manifest_name, "w") as f:
-            json.dump(dataclasses.asdict(manifest), f, indent=2)
+        frames = {dataset_name: load_result.df}
+        if capture is not None:
+            for table, frame in capture.supporting_tables.items():
+                filename = f"{table}.parquet"
+                if filename in frames:
+                    raise ValueError(f"Duplicate snapshot artifact filename '{filename}'.")
+                frames[filename] = frame
+        staging = self.snapshots_root / f".snapshot-{uuid4().hex}"
+        files = _artifact_paths(staging, [*frames, report_name, manifest_name])
+        staging.mkdir(parents=True)
+        try:
+            for filename, frame in frames.items():
+                frame.to_parquet(staging / filename, index=False, engine=engine)
+            save_quality_report(quality_report, staging / report_name)
+            manifest.artifact_row_counts = {name: len(frame) for name, frame in frames.items()}
+            manifest.artifact_checksums_sha256 = {p.name: _file_sha256(p) for p in files[:-1]}
+            with (staging / manifest_name).open("w", encoding="utf-8") as stream:
+                json.dump(asdict(manifest), stream, indent=2)
+            try:
+                staging.rename(target_dir)
+            except OSError as exc:
+                if target_dir.exists():
+                    raise SnapshotAlreadyExistsError(f"Snapshot {snapshot_id} already exists.") from exc
+                raise
+        finally:
+            if staging.exists():
+                for file in files:
+                    file.unlink(missing_ok=True)
+                staging.rmdir()
 
         return manifest
 
     def load_snapshot(self, snapshot_id: str, snapshot_policy_path: str | Path = None) -> Tuple[pd.DataFrame, SnapshotManifest, QualityReport]:
-        target_dir = self.snapshots_root / snapshot_id
+        target_dir, = _artifact_paths(self.snapshots_root, [snapshot_id])
+        if snapshot_id.startswith(".snapshot-"):
+            raise FileNotFoundError(f"Snapshot '{snapshot_id}' has not been published.")
         if not target_dir.exists():
             raise FileNotFoundError(f"Snapshot directory not found: {target_dir}")
 
@@ -167,13 +204,15 @@ class SnapshotRepository:
             import pyarrow
         except ImportError:
             raise ImportError(f"{engine} is required to read/write DSS Parquet snapshots.")
-        df = pd.read_parquet(target_dir / dataset_name, engine=engine)
-
-        with open(target_dir / manifest_name, "r") as f:
+        with open(target_dir / manifest_name, "r", encoding="utf-8") as f:
             m_dict = json.load(f)
             manifest = SnapshotManifest(**m_dict)
+        for artifact in _artifact_paths(target_dir, list(manifest.artifact_checksums_sha256)):
+            if _file_sha256(artifact) != manifest.artifact_checksums_sha256[artifact.name]:
+                raise ValueError(f"Snapshot '{snapshot_id}' failed checksum verification for '{artifact.name}'.")
 
-        with open(target_dir / report_name, "r") as f:
+        df = pd.read_parquet(target_dir / dataset_name, engine=engine)
+        with open(target_dir / report_name, "r", encoding="utf-8") as f:
             r_dict = json.load(f)
 
         issues = [
@@ -208,8 +247,8 @@ class SnapshotRepository:
 
         if self.snapshots_root.exists():
             for d in self.snapshots_root.iterdir():
-                if d.is_dir() and (d / manifest_name).exists():
-                    with open(d / manifest_name, "r") as f:
+                if d.is_dir() and not d.name.startswith(".snapshot-") and (d / manifest_name).exists():
+                    with open(d / manifest_name, "r", encoding="utf-8") as f:
                         m_dict = json.load(f)
                         manifests.append(SnapshotManifest(**m_dict))
 

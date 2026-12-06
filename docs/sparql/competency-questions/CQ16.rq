@@ -1,0 +1,20 @@
+# CQ16 | PARTIAL | How many attractions of a selected POI group are within 2 km or 5 km?
+# The export covers 2 km for the three selected groups and scored GNs. The CSV also holds 5 km counts, which are not exported.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?gnId ?datasetId ?poiGroup ?band ?value ?unit
+WHERE {
+  VALUES ?gnId { "LK3239180"^^xsd:string }
+  ?gn a tsvo:GNDivision ; tsvo:hasIdentifier ?gnId .
+  ?observation a tsvo:SpatialMeasureObservation ;
+      tsvo:observedFor ?gn ;
+      tsvo:computedFromDataset/tsvo:hasDatasetVersionIdentifier ?datasetId ;
+      tsvo:hasMeasureType tsvo:POIGroupSpecificAttractionCount ;
+      tsvo:hasNumericValue ?value ;
+      tsvo:hasUnit ?unit .
+  VALUES ?poiGroup { tsvo:CoastalAsset }
+  VALUES ?band { tsvo:DistanceBand_2km tsvo:DistanceBand_5km }
+  ?observation tsvo:forPOIGroup ?poiGroup ; tsvo:usesDistanceBand ?band .
+}
+ORDER BY ?datasetId

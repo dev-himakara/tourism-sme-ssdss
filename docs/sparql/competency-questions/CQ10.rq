@@ -1,0 +1,17 @@
+# CQ10 | UNAVAILABLE | What is a GN's area in square kilometres?
+# The source CSV contains gn_area_km2. The graph does not export area observations.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?gnId ?datasetId ?value ?unit
+WHERE {
+  VALUES ?gnId { "LK3239180"^^xsd:string }
+  ?gn a tsvo:GNDivision ; tsvo:hasIdentifier ?gnId .
+  ?observation a tsvo:SpatialMeasureObservation ;
+      tsvo:observedFor ?gn ;
+      tsvo:computedFromDataset/tsvo:hasDatasetVersionIdentifier ?datasetId ;
+      tsvo:hasMeasureType tsvo:AreaKm2 ;
+      tsvo:hasNumericValue ?value ;
+      tsvo:hasUnit ?unit .
+}
+ORDER BY ?datasetId

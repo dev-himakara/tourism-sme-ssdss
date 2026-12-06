@@ -1,0 +1,19 @@
+# CQ05 | PARTIAL | What is the recorded business density for a category in a GN?
+# The export contains accommodation density for scored GNs. Other category densities require additional observations.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?gnId ?datasetId ?category ?value ?unit
+WHERE {
+  VALUES ?gnId { "LK3239180"^^xsd:string }
+  ?gn a tsvo:GNDivision ; tsvo:hasIdentifier ?gnId .
+  ?observation a tsvo:SpatialMeasureObservation ;
+      tsvo:observedFor ?gn ;
+      tsvo:computedFromDataset/tsvo:hasDatasetVersionIdentifier ?datasetId ;
+      tsvo:hasMeasureType tsvo:BusinessDensity ;
+      tsvo:hasNumericValue ?value ;
+      tsvo:hasUnit ?unit .
+  VALUES ?category { tsvo:Accommodation }
+  ?observation tsvo:forCountedBusinessCategory ?category .
+}
+ORDER BY ?datasetId

@@ -4,6 +4,7 @@ No calculations live here. Legacy snapshot contents and downstream IDs are
 preserved; behaviour corrections can be introduced independently.
 """
 from dataclasses import dataclass
+from collections.abc import Callable
 from datetime import datetime, timezone
 import math
 from pathlib import Path
@@ -75,7 +76,11 @@ class AssessmentService:
         snapshot_policy_path: str | Path | None = None,
         dss_config_path: str | Path | None = None,
         snapshots_dir: str | Path | None = None,
+        *,
+        dataset_loader: Callable[[Path], LoadResult] | None = None,
     ) -> AssessmentResult:
+        if dataset_path is not None and dataset_loader is not None:
+            raise ValueError("Supply either dataset_path or dataset_loader, not both.")
         dss_config = Path(dss_config_path) if dss_config_path else PROJECT_ROOT / "config" / "settings.yaml"
         if pipeline_config_path:
             assert_no_spatial_drift(pipeline_config_path=pipeline_config_path, dss_config_path=dss_config)
@@ -95,7 +100,7 @@ class AssessmentService:
         repository = self.repository if self.repository is not None else SnapshotRepository(
             Path(snapshots_dir) if snapshots_dir else DATA_SNAPSHOTS
         )
-        load_result = load_gn_master_dataset(dataset, schema)
+        load_result = load_gn_master_dataset(dataset, schema) if dataset_loader is None else dataset_loader(schema)
         validated_df, quality = validate_gn_dataset(load_result, rules, schema)
         # Preserve existing snapshot data; expose validated_df separately for callers.
         manifest = repository.create_snapshot(

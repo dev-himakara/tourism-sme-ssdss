@@ -1,0 +1,8 @@
+# CQ02 | UNAVAILABLE | What is the category of a given business?
+# Requires individual observed businesses with category links. Add VALUES ?business to select a known business IRI once records are loaded.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+
+SELECT ?business ?category
+WHERE {
+  ?business a tsvo:ObservedBusiness ; tsvo:hasBusinessCategory ?category .
+}

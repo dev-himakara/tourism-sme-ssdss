@@ -1,0 +1,15 @@
+# CQ33 | FULL | Which categories does the model treat as complementary?
+# Returns categories selected by the rule set. Complementarity is a provisional model assumption.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX res:  <https://www.ruh.ac.lk/ontology/tsvo-results#>
+
+SELECT DISTINCT ?evaluation ?ruleSet ?relatedCategory
+WHERE {
+  ?evaluation res:usedDecisionRuleSet ?ruleSet .
+  ?evaluation res:resolvedCompetitionRelationship ?relationship .
+  ?relationship a tsvo:ComplementaryRelationship ;
+      tsvo:hasFocalCategory tsvo:Accommodation ;
+      tsvo:hasRelatedBusinessCategory ?relatedCategory ;
+      res:derivedFromRuleSet ?ruleSet .
+}
+ORDER BY ?evaluation ?relatedCategory

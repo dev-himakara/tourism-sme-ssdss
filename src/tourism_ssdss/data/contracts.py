@@ -8,12 +8,23 @@ from pathlib import Path
 from typing import List, Optional, Any
 import pandas as pd
 
+@dataclass(frozen=True)
+class DatabaseCapture:
+    """Provenance and supporting rows fetched with the GN master."""
+    source_table: str
+    ds_id: str
+    pipeline_run_id: str
+    extracted_at_utc: str
+    supporting_tables: dict[str, pd.DataFrame]
+
+
 @dataclass
 class LoadResult:
     """Contract emitted by the loader and consumed by the validator and repository."""
     df: pd.DataFrame
     source_file_path: str
     schema_version: str
+    database_capture: DatabaseCapture | None = None
 
 @dataclass
 class QualityIssue:
@@ -74,3 +85,7 @@ class SnapshotManifest:
     warning_issue_count: int = 0
     created_by: str = "unknown"
     notes: Optional[str] = None
+    source_table: Optional[str] = None
+    source_ds_id: Optional[str] = None
+    artifact_checksums_sha256: dict[str, str] = field(default_factory=dict)
+    artifact_row_counts: dict[str, int] = field(default_factory=dict)

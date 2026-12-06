@@ -1,0 +1,10 @@
+# CQ14 | UNAVAILABLE | Which GN is primary for a specific attraction, and which does it intersect?
+# Requires individual attractions with spatial assignments. Add VALUES ?attraction to select an attraction once records are loaded.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+
+SELECT DISTINCT ?attraction ?primaryGnId ?intersectedGnId
+WHERE {
+  ?attraction a tsvo:TouristAttraction .
+  OPTIONAL { ?attraction tsvo:hasPrimaryGNDivision/tsvo:hasIdentifier ?primaryGnId . }
+  OPTIONAL { ?attraction tsvo:intersectsGNDivision/tsvo:hasIdentifier ?intersectedGnId . }
+}

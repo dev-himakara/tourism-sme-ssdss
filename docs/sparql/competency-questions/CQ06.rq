@@ -1,0 +1,8 @@
+# CQ06 | UNAVAILABLE | What is the operational status of a given business?
+# Diagnostic only. Lists descriptions of individual observed businesses if present. This graph contains no business individuals or operational-status assertions.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+
+SELECT DISTINCT ?business ?predicate ?recordedValue
+WHERE {
+  ?business a tsvo:ObservedBusiness ; ?predicate ?recordedValue .
+}

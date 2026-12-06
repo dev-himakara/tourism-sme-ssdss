@@ -1,0 +1,19 @@
+# CQ04 | PARTIAL | How many businesses of the selected category were recorded in a GN?
+# Returns the exported aggregate, rather than a count of individual RDF records. Choose FoodBeverage, ActivityTour or RetailHandicrafts in this export.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?gnId ?datasetId ?category ?value ?unit
+WHERE {
+  VALUES ?gnId { "LK3239180"^^xsd:string }
+  ?gn a tsvo:GNDivision ; tsvo:hasIdentifier ?gnId .
+  ?observation a tsvo:SpatialMeasureObservation ;
+      tsvo:observedFor ?gn ;
+      tsvo:computedFromDataset/tsvo:hasDatasetVersionIdentifier ?datasetId ;
+      tsvo:hasMeasureType tsvo:BusinessCount ;
+      tsvo:hasNumericValue ?value ;
+      tsvo:hasUnit ?unit .
+  VALUES ?category { tsvo:FoodBeverage }
+  ?observation tsvo:forCountedBusinessCategory ?category .
+}
+ORDER BY ?datasetId

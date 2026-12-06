@@ -1,0 +1,40 @@
+# Which measurements and rule produced each indicator for this GN?
+# Change the GN code in VALUES. An optional filter can select a single indicator.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX dec:  <https://www.ruh.ac.lk/ontology/tsvo-decision-knowledge#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?evaluation ?indicator ?method ?indicatorValue ?unit ?ruleId ?ruleVersion
+       ?sourceMeasure ?sourceValue ?sourceUnit ?businessCategory ?poiGroup ?distanceBand
+WHERE {
+  VALUES ?gnId { "LK3239180"^^xsd:string }
+  ?gn a tsvo:GNDivision ; tsvo:hasIdentifier ?gnId .
+  ?viability a tsvo:ViabilityAssessment ;
+      tsvo:assessesGNDivision ?gn ;
+      tsvo:forBusinessCategory tsvo:Accommodation ;
+      tsvo:generatedByModelRun ?evaluation .
+  ?viability (tsvo:usesMarketStructureAssessment|tsvo:usesTourismLocationAssessment|
+              tsvo:usesAccessibilityAssessment) ?component .
+  ?component (tsvo:appliesMarketStructureRule|tsvo:appliesTourismLocationRule|
+              dec:appliesAccessibilityRule) ?rule ;
+      tsvo:usesMeasure ?derived .
+  ?rule tsvo:hasRuleIdentifier ?ruleId ;
+      dec:hasRuleVersion ?ruleVersion ;
+      dec:hasIndicatorDefinition ?definition .
+  ?definition dec:hasFeatureId ?indicator .
+  ?derived tsvo:hasMeasureType/rdfs:seeAlso ?definition ;
+      tsvo:hasCalculationMethod ?method ;
+      tsvo:hasNumericValue ?indicatorValue ;
+      tsvo:hasUnit ?unit ;
+      prov:wasDerivedFrom ?source .
+  ?source tsvo:hasMeasureType ?sourceMeasure ;
+      tsvo:hasNumericValue ?sourceValue ;
+      tsvo:hasUnit ?sourceUnit .
+  OPTIONAL { ?source tsvo:forCountedBusinessCategory ?businessCategory . }
+  OPTIONAL { ?source tsvo:forPOIGroup ?poiGroup . }
+  OPTIONAL { ?source tsvo:usesDistanceBand ?distanceBand . }
+  # FILTER(STR(?indicator) = "accessibility_aggregate")
+}
+ORDER BY ?evaluation ?indicator ?sourceMeasure ?businessCategory ?poiGroup

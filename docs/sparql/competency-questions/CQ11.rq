@@ -1,0 +1,11 @@
+# CQ11 | UNAVAILABLE | What are the coordinates of a GN or DS representative point?
+# Checks for a linked representative point and any point properties. GN coordinates exist in the CSV. The graph has no point instances.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?divisionId ?point ?property ?value
+WHERE {
+  VALUES ?divisionId { "LK3239180"^^xsd:string }
+  ?division tsvo:hasIdentifier ?divisionId ; tsvo:hasRepresentativePoint ?point .
+  OPTIONAL { ?point ?property ?value . }
+}

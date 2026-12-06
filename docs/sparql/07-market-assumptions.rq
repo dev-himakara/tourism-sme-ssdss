@@ -1,0 +1,17 @@
+# Which categories did the rule set treat as competitors or complements?
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX dec:  <https://www.ruh.ac.lk/ontology/tsvo-decision-knowledge#>
+PREFIX res:  <https://www.ruh.ac.lk/ontology/tsvo-results#>
+
+SELECT DISTINCT ?evaluation ?relationshipType ?relatedCategory ?ruleSet ?ruleStatus ?sourceBasis
+WHERE {
+  ?evaluation res:resolvedCompetitionRelationship ?relationship .
+  ?relationship a ?relationshipType ;
+      tsvo:hasFocalCategory tsvo:Accommodation ;
+      tsvo:hasRelatedBusinessCategory ?relatedCategory ;
+      res:derivedFromRuleSet ?ruleSet .
+  VALUES ?relationshipType { tsvo:DirectCompetitionRelationship tsvo:ComplementaryRelationship }
+  OPTIONAL { ?ruleSet dec:hasRuleSetStatus ?ruleStatus . }
+  OPTIONAL { ?ruleSet dec:hasRuleSetSourceBasis ?sourceBasis . }
+}
+ORDER BY ?evaluation ?relationshipType ?relatedCategory

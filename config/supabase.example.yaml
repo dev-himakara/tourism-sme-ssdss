@@ -1,0 +1,10 @@
+# Copy to supabase.local.yaml, which Git ignores. Use your read-only PostgreSQL DSN.
+# DSS_SUPABASE_DSN in the current environment overrides the saved value.
+dsn: ""
+ds_id: "LK3239"
+# Set to "latest" for the current published batch, or enter a specific pipeline run ID.
+pipeline_run_id: "latest"
+# Use an absolute path, or a path relative to this YAML file.
+pipeline_config: ""
+rule_set_version: "0.2.0"
+scenario_id: "baseline_equal_weight_v3"

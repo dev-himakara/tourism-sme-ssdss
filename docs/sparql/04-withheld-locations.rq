@@ -1,0 +1,19 @@
+# Which GNs were withheld, and which inputs should be checked?
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX res:  <https://www.ruh.ac.lk/ontology/tsvo-results#>
+
+SELECT ?evaluation ?gnId ?status ?reason ?affectedInput
+WHERE {
+  ?outcome a res:EvidenceReadinessOutcome ;
+      tsvo:forBusinessCategory tsvo:Accommodation ;
+      tsvo:assessesGNDivision/tsvo:hasIdentifier ?gnId ;
+      res:readinessOutcomeOfRun ?evaluation ;
+      res:hasReadinessStatusCode ?status .
+  FILTER(STR(?status) IN ("INSUFFICIENT_EVIDENCE", "INVALID_INPUT"))
+  OPTIONAL {
+    ?outcome res:hasReadinessIssue ?issue .
+    ?issue res:hasReadinessReasonCode ?reason .
+    OPTIONAL { ?issue res:hasAffectedInputKey ?affectedInput . }
+  }
+}
+ORDER BY ?evaluation ?gnId ?reason ?affectedInput

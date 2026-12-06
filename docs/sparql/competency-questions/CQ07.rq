@@ -1,0 +1,12 @@
+# CQ07 | FULL | Which GN divisions belong to the selected DS division?
+# Returns the GN divisions recorded in the evaluated dataset. Change the DS code in VALUES.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT DISTINCT ?dsId ?gnId
+WHERE {
+  VALUES ?dsId { "LK3239"^^xsd:string }
+  ?ds a tsvo:DSDivision ; tsvo:hasIdentifier ?dsId ;
+      tsvo:containsGNDivision/tsvo:hasIdentifier ?gnId .
+}
+ORDER BY ?gnId

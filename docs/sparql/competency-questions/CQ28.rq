@@ -1,0 +1,21 @@
+# CQ28 | FULL | Which GNs rank highest for accommodation in the selected DS?
+# Returns the selected DS in rank order within each evaluation. For a multi-DS run, rank is the position in the full run.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX res:  <https://www.ruh.ac.lk/ontology/tsvo-results#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?evaluation ?scenario ?rank ?gnId ?score ?explanation
+WHERE {
+  VALUES ?dsId { "LK3239"^^xsd:string }
+  ?gn tsvo:belongsToDSDivision/tsvo:hasIdentifier ?dsId ;
+      tsvo:hasIdentifier ?gnId .
+  ?assessment a tsvo:ViabilityAssessment ;
+      tsvo:assessesGNDivision ?gn ;
+      tsvo:forBusinessCategory tsvo:Accommodation ;
+      tsvo:generatedByModelRun ?evaluation .
+  ?evaluation res:hasScenarioId ?scenario .
+  ?assessment tsvo:hasSuitabilityScore ?score ;
+      tsvo:hasRank ?rank ;
+      tsvo:hasExplanation/tsvo:hasExplanationText ?explanation .
+}
+ORDER BY ?evaluation ?rank ?gnId

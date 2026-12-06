@@ -1,0 +1,30 @@
+# Was my GN scored and what explains its result? Change the GN code in VALUES.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX res:  <https://www.ruh.ac.lk/ontology/tsvo-results#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?evaluation ?scenario ?gnId ?status ?rank ?score ?interpretation ?explanation
+WHERE {
+  VALUES ?gnId { "LK3239180"^^xsd:string }
+  ?gn a tsvo:GNDivision ; tsvo:hasIdentifier ?gnId .
+  ?readiness a res:EvidenceReadinessOutcome ;
+      tsvo:assessesGNDivision ?gn ;
+      tsvo:forBusinessCategory tsvo:Accommodation ;
+      res:readinessOutcomeOfRun ?evaluation ;
+      res:hasReadinessStatusCode ?status .
+  ?evaluation res:hasScenarioId ?scenario .
+  OPTIONAL {
+    ?mcda a res:MCDAAssessment ;
+        tsvo:assessesGNDivision ?gn ;
+        tsvo:forBusinessCategory tsvo:Accommodation ;
+        res:generatedByMCDARun ?evaluation ;
+        res:hasMCDAScore ?score .
+    OPTIONAL { ?mcda res:hasMCDARank ?rank . }
+    OPTIONAL {
+      ?mcda res:hasViabilityAssessment ?viability .
+      ?viability res:hasInterpretationStatus ?interpretation ;
+          tsvo:hasExplanation/tsvo:hasExplanationText ?explanation .
+    }
+  }
+}
+ORDER BY ?evaluation

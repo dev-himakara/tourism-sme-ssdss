@@ -1,0 +1,12 @@
+# CQ12 | UNAVAILABLE | Which attractions are located in a DS division?
+# Requires individual attraction records and their DS assignments. Aggregate attraction counts cannot identify places.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT DISTINCT ?dsId ?attraction
+WHERE {
+  VALUES ?dsId { "LK3239"^^xsd:string }
+  ?ds tsvo:hasIdentifier ?dsId .
+  ?attraction a tsvo:TouristAttraction ;
+      tsvo:touristAttractionlocatedInDSDivision ?ds .
+}

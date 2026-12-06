@@ -1,0 +1,12 @@
+# CQ25 | UNAVAILABLE | Does a GN have industrial land-use presence?
+# Diagnostic only. Lists exported measure types for the GN. The industrial presence flag is present in the CSV but has no assertion in this results vocabulary.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT DISTINCT ?gnId ?measureType
+WHERE {
+  VALUES ?gnId { "LK3239180"^^xsd:string }
+  ?gn a tsvo:GNDivision ; tsvo:hasIdentifier ?gnId .
+  ?observation tsvo:observedFor ?gn ; tsvo:hasMeasureType ?measureType .
+}
+ORDER BY ?measureType

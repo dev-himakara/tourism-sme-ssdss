@@ -1,0 +1,10 @@
+# CQ09 | UNAVAILABLE | What is the destination type of a GN or DS division?
+# Destination type is present in the source CSV. The graph does not export the assignment. Change the division code in VALUES.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?divisionId ?destinationType
+WHERE {
+  VALUES ?divisionId { "LK3239180"^^xsd:string }
+  ?division tsvo:hasIdentifier ?divisionId ; tsvo:hasDestinationType ?destinationType .
+}

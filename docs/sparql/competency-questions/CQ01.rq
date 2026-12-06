@@ -1,0 +1,9 @@
+# CQ01 | PARTIAL | Which tourism SME business categories are defined?
+# Returns categories present in this results export. Wellness is defined in the core ontology but is absent here.
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+
+SELECT DISTINCT ?category
+WHERE {
+  ?category a tsvo:BusinessCategory .
+}
+ORDER BY ?category
