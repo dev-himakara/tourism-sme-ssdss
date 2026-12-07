@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from tourism_ssdss.application.catalogue import DS_ID_PATTERN, MODELS, Division, load_divisions
 from tourism_ssdss.application.jobs import JobStore
 from tourism_ssdss.application.published import PublishedResults
+from tourism_ssdss.application.rank_explanation import comparison_division, explain_comparison, factor_breakdown
 from tourism_ssdss.application.settings import boundary_path, required_env, results_root
 
 
@@ -95,7 +96,11 @@ def create_app(
         detail = published.gn_detail(evaluation_id, gn_id)
         if detail is not None:
             response.headers["Cache-Control"] = CACHE_PUBLISHED
-            return detail
+            summary = published.summary(evaluation_id)
+            peer = comparison_division(summary["divisions"], gn_id) if summary is not None else None
+            other = published.gn_detail(evaluation_id, peer["gn_id"]) if peer is not None else None
+            comparison = explain_comparison(detail, other, peer) if other is not None else None
+            return {**detail, "rank_comparison": comparison, "factor_breakdown": factor_breakdown(detail, other)}
         if published.has_evaluation(evaluation_id):
             raise HTTPException(404, "GN division not found in this evaluation.")
 

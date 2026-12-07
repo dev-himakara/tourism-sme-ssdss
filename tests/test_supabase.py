@@ -82,6 +82,8 @@ def test_web_worker_captures_published_run_and_persists_assessment(db, monkeypat
     assert gn2["attractions"][0]["intersects_gn"] and not gn2["attractions"][0]["primary_for_gn"]
     assert gn2["attractions"][0]["primary_gn_id"] == "GN1"
     assert gn3["explanation"] is None and gn3["indicators"] == []
+    transport = next(indicator for indicator in gn1["indicators"] if indicator["id"] == "accessibility_aggregate")
+    assert {source["type"] for source in transport["sources"]} == {"NearestBusStationDistance", "NearestMainRoadDistance"}
     assert all(detail["snapshot_id"] == payload["snapshot_id"] for detail in (gn1, gn2, gn3))
 
 

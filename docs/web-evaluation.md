@@ -61,6 +61,7 @@ The dashboard reads the linked evidence graph for the run's dataset version. The
 
 ## Evaluation behavior
 
+- The results page presents ranks and compares each ranked GN with a division at the nearest higher rank, or the next lower rank for a leader. It uses the score contributions recorded in the assessment to identify what helped or held back each location in that comparison. It shows a plain-language withholding reason when a GN has insufficient evidence.
 - During live collection the assessment page shows the current activity, including the GN and business category being checked. The worker shares the latest update through the results volume and the evaluation API.
 - A fresh collection checks its minimum Google Places request count before calling the API. The minimum is one request per GN per enabled category. Subdivisions, pagination and retries can add requests. Set `DSS_GOOGLE_PLACES_REQUEST_LIMIT` in `.env` to authorize a different per-collection limit for Compose. The pipeline defaults to 500 HTTP attempts. If the limit is reached, the assessment shows a request-budget failure.
 - A new evaluation reuses the current published batch, regardless of its age. Live collection runs when the selected DS has no published batch. A lookup or capture error fails the evaluation without triggering live collection. Submitting the same DS and category while its evaluation is active returns the existing job.

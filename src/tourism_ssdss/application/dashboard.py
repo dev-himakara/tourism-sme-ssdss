@@ -57,7 +57,9 @@ SELECT ?gn ?gnId ?name ?category ?status ?reason ?affected ?score ?rank ?explana
 """
 
 INDICATORS = """
-SELECT DISTINCT ?gn ?feature ?value ?unit ?method ?ruleId ?version ?description WHERE {
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT DISTINCT ?gn ?feature ?value ?unit ?method ?ruleId ?version ?description
+                ?source ?sourceType ?sourceValue ?sourceUnit ?dimension WHERE {
   GRAPH ?results {
     ?assessment a res:MCDAAssessment ; res:generatedByMCDARun ?run ;
       tsvo:assessesGNDivision ?gn ; tsvo:forBusinessCategory ?category ;
@@ -75,9 +77,14 @@ SELECT DISTINCT ?gn ?feature ?value ?unit ?method ?ruleId ?version ?description 
     OPTIONAL { ?rule tsvo:hasRuleIdentifier ?ruleId }
     OPTIONAL { ?rule dec:hasRuleVersion ?version }
     OPTIONAL { ?rule tsvo:hasRuleDescription ?description }
+    OPTIONAL {
+      ?derived prov:wasDerivedFrom ?source .
+      ?source tsvo:hasMeasureType ?sourceType ; tsvo:hasNumericValue ?sourceValue ; tsvo:hasUnit ?sourceUnit .
+      OPTIONAL { ?source (tsvo:forCountedBusinessCategory|tsvo:forPOIGroup) ?dimension }
+    }
   }
 }
-ORDER BY ?gn ?feature ?ruleId
+ORDER BY ?gn ?feature ?ruleId ?source
 """
 
 BUSINESSES = """
@@ -170,13 +177,21 @@ def prepare_dashboard(
     if len(categories) != 1 or len({row["gn_id"] for row in rows.values()}) != len(rows):
         raise ValueError("Expected unique GN identifiers and one assessed business category.")
     category = categories.pop()
+    indicators = {gn: {} for gn in details}
     for item in query(INDICATORS, category=category):
         if item.gn in details:
-            details[item.gn]["indicators"].append({
+            indicator = indicators[item.gn].setdefault((item.feature, item.ruleId), {
                 "id": str(item.feature), "value": _number(item.value), "unit": _text(item.unit),
                 "method": _text(item.method), "rule_id": _text(item.ruleId),
-                "rule_version": _text(item.version), "rule_description": _text(item.description),
+                "rule_version": _text(item.version), "rule_description": _text(item.description), "sources": [],
             })
+            if item.source is not None:
+                indicator["sources"].append({
+                    "type": str(item.sourceType).removeprefix(TSVO_NS), "value": float(item.sourceValue),
+                    "unit": str(item.sourceUnit), "label": _label(item.dimension),
+                })
+    for gn, items in indicators.items():
+        details[gn]["indicators"] = list(items.values())
 
     businesses = {gn: {} for gn in rows}
     for item in query(BUSINESSES):
