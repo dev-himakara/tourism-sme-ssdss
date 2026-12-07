@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 
-from tourism_ssdss.utils.paths import DATA_SNAPSHOTS, PROJECT_ROOT
+from tourism_ssdss.utils.paths import DATA_PROCESSED, DATA_SNAPSHOTS, PROJECT_ROOT
 
 
 def pipeline_root() -> Path:
@@ -17,6 +17,10 @@ def boundary_path(level: int) -> Path:
 
 def snapshots_root() -> Path:
     return Path(os.environ.get("DSS_SNAPSHOTS_DIR", DATA_SNAPSHOTS)).resolve()
+
+
+def results_root() -> Path:
+    return Path(os.environ.get("DSS_RESULTS_DIR", DATA_PROCESSED / "mcda_results")).resolve()
 
 
 def required_env(name: str) -> str:

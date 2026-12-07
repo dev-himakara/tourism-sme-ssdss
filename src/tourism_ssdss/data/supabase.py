@@ -85,6 +85,25 @@ def _read_frame(connection, sql: str, ds_id: str) -> pd.DataFrame:
         return pd.DataFrame(cursor.fetchall(), columns=[col.name for col in cursor.description], dtype=object)
 
 
+def _read_published_batch(connection, ds_id: str) -> dict:
+    with connection.execute(
+        """
+        SELECT pipeline_run_id, statement_timestamp() AS extracted_at,
+               gn_rows, business_rows, category_rows, poi_rows, intersection_rows
+        FROM public.dss_published_batches WHERE ds_id = %s
+        """,
+        (ds_id,),
+    ) as cursor:
+        row = cursor.fetchone()
+        return {} if row is None else dict(zip((col.name for col in cursor.description), row, strict=True))
+
+
+def get_published_run_id(ds_id: str, *, dsn: str) -> str | None:
+    """Return the current published run, or None when the DS has no published batch."""
+    with _connection(dsn) as connection:
+        return _read_published_batch(connection, ds_id).get("pipeline_run_id")
+
+
 def load_supabase_dataset(
     ds_id: str,
     pipeline_run_id: str | None,
@@ -100,16 +119,7 @@ def load_supabase_dataset(
         raise SupabaseBatchError("Set the Supabase YAML dsn or DSS_SUPABASE_DSN to a read-only PostgreSQL connection string.")
 
     with _connection(connection_string) as connection:
-        with connection.execute(
-            """
-            SELECT pipeline_run_id, statement_timestamp() AS extracted_at,
-                   gn_rows, business_rows, category_rows, poi_rows, intersection_rows
-            FROM public.dss_published_batches WHERE ds_id = %s
-            """,
-            (ds_id,),
-        ) as cursor:
-            row = cursor.fetchone()
-            batch = {} if row is None else dict(zip((col.name for col in cursor.description), row, strict=True))
+        batch = _read_published_batch(connection, ds_id)
         published_run = batch.get("pipeline_run_id")
         if published_run is None or (pipeline_run_id is not None and published_run != pipeline_run_id):
             requested = f" and run '{pipeline_run_id}'" if pipeline_run_id is not None else ""

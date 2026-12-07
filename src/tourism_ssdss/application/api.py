@@ -11,7 +11,11 @@ from pydantic import BaseModel, Field
 
 from tourism_ssdss.application.catalogue import DS_ID_PATTERN, MODELS, Division, load_divisions
 from tourism_ssdss.application.jobs import JobStore
-from tourism_ssdss.application.settings import boundary_path, required_env
+from tourism_ssdss.application.published import PublishedResults
+from tourism_ssdss.application.settings import boundary_path, required_env, results_root
+
+
+CACHE_PUBLISHED = "private, max-age=3600"
 
 
 class EvaluationRequest(BaseModel):
@@ -22,11 +26,13 @@ class EvaluationRequest(BaseModel):
 def create_app(
     store: JobStore | None = None,
     catalogue_loader: Callable[[], dict[str, Division]] | None = None,
+    published: PublishedResults | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(api: FastAPI):
         api.state.jobs = store if store is not None else JobStore(required_env("DSS_JOBS_DSN"))
         api.state.divisions = catalogue_loader() if catalogue_loader else load_divisions(boundary_path(3))
+        api.state.published = published if published is not None else PublishedResults(results_root())
         yield
 
     api = FastAPI(title="Tourism SME Suitability API", lifespan=lifespan)
@@ -67,13 +73,36 @@ def create_app(
         return job
 
     @api.get("/api/evaluations/{evaluation_id}/results")
-    def results(evaluation_id: UUID, request: Request):
+    def results(evaluation_id: UUID, request: Request, response: Response):
+        summary = request.app.state.published.summary(evaluation_id)
+        if summary is not None:
+            response.headers["Cache-Control"] = CACHE_PUBLISHED
+            return summary
+
         job = request.app.state.jobs.get(evaluation_id, include_result=True)
         if job is None:
             raise HTTPException(404, "Evaluation not found.")
         if job["status"] != "completed":
             raise HTTPException(409, "This evaluation has no completed result.")
-        return job["result"]
+        response.headers["Cache-Control"] = "no-store"
+        return {**job["result"], "ds_name": job["ds_name"], "district": job["district"], "has_gn_details": False}
+
+    @api.get("/api/evaluations/{evaluation_id}/results/divisions/{gn_id}")
+    def gn_detail(evaluation_id: UUID, gn_id: str, request: Request, response: Response):
+        published = request.app.state.published
+        detail = published.gn_detail(evaluation_id, gn_id)
+        if detail is not None:
+            response.headers["Cache-Control"] = CACHE_PUBLISHED
+            return detail
+        if published.has_evaluation(evaluation_id):
+            raise HTTPException(404, "GN division not found in this evaluation.")
+
+        job = request.app.state.jobs.get(evaluation_id)
+        if job is None:
+            raise HTTPException(404, "Evaluation not found.")
+        if job["status"] != "completed":
+            raise HTTPException(409, "This evaluation has no completed result.")
+        raise HTTPException(404, "Snapshot details are unavailable for this evaluation.")
 
     return api
 

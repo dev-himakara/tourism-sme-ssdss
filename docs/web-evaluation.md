@@ -1,6 +1,6 @@
 # Web evaluation setup
 
-The browser submits an evaluation to the API and polls the evaluation URL. The worker runs the upstream collector in its own working directory, verifies the publication receipt, and captures that DS and run from Supabase. It reuses the DSS research workflow and stores the scored and withheld GN divisions in the evaluation result.
+The browser submits an evaluation to the API and polls while it runs. The worker captures the current published batch for the selected DS from Supabase. If the DS has no published batch, the worker runs the upstream collector in its own working directory, verifies the publication receipt, and captures the new batch. After scoring, it writes a TriG export and publishes a JSON overview and one JSON detail per GN. Completed dashboard pages read those files through the API.
 
 The web configuration enables Accommodation using ontology rule set `0.2.0` and scenario `baseline_equal_weight_v3`. To add another category, configure its rules, readiness policy, and scoring scenario and register it in `src/tourism_ssdss/application/catalogue.py`.
 
@@ -24,7 +24,7 @@ From the DSS repository, copy `.env.example` to `.env` and set the three databas
 docker compose up --build
 ```
 
-The API listens on `http://127.0.0.1:8000`. The worker stores evidence snapshots on the `snapshots` volume. The database stores the evaluation and its completed result.
+The API listens on `http://127.0.0.1:8000`. The worker stores evidence snapshots on the `snapshots` volume. The `results` volume holds the TriG exports and dashboard JSON, and the API mounts it read-only. The job database stores progress and a copy of the overview.
 
 From the separate `tourism-sme-dss-web` repository, run:
 
@@ -47,9 +47,21 @@ python -m uvicorn tourism_ssdss.application.api:app
 
 In a second shell, set `PYTHONPATH` in the same way and run `python -m tourism_ssdss.application.worker`. Export `DSS_JOBS_DSN` in both shells and `DSS_SUPABASE_DSN`, `SUPABASE_DB_URL`, and `GOOGLE_MAPS_API_KEY` in the worker shell. For a checkout in another location, set `DSS_PIPELINE_ROOT`. To override boundary file paths individually, set `DSS_ADM3_BOUNDARY` and `DSS_ADM4_BOUNDARY` as appropriate.
 
+## Open an existing TriG export in the dashboard
+
+Run the publisher from a shell with `PYTHONPATH` and the backend dependencies set up.
+
+```powershell
+python -m tourism_ssdss.application.publish_dashboard "data/processed/mcda_results/<snapshot-id>/<scenario-id>/tsvo_evidence_<run>.trig"
+```
+
+Append the printed `#/evaluations/<evaluation-id>` route to the frontend URL. The publisher uses the results graph and model-run time to generate a stable evaluation UUID for the import. It uses the local boundaries to label divisions when available. Set `DSS_RESULTS_DIR` to the same directory for the API and publisher if using a directory other than `data/processed/mcda_results`. With Compose, place the export in the worker's results volume and run the same Python module via `docker compose exec worker` with its container path.
+
+The dashboard reads the linked evidence graph for the run's dataset version. The API serves the overview from `/api/evaluations/<evaluation-id>/results` and the selected GN from `/api/evaluations/<evaluation-id>/results/divisions/<gn-id>`. Both responses are cacheable. Previously completed jobs that only stored an overview still support that view.
+
 ## Evaluation behavior
 
-- A new evaluation collects fresh data. Submitting the same DS and category while its evaluation is active returns the existing job.
+- A new evaluation reuses the current published batch, regardless of its age. Live collection runs when the selected DS has no published batch. A lookup or capture error fails the evaluation without triggering live collection. Submitting the same DS and category while its evaluation is active returns the existing job.
 - One worker processes jobs at a time. After a worker restart, queued jobs are processed and interrupted jobs are marked failed so a paid collection is not repeated automatically. Start a new assessment to retry a failed job.
 - The worker checks the exact published run before taking the snapshot. If another publication supersedes or invalidates that batch before capture, the evaluation fails at capture.
 - Evidence readiness can withhold some or all GN scores. A completed result retains those GN divisions and the reasons scores were withheld.

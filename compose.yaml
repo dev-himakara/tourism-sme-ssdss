@@ -23,6 +23,7 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - results:/app/dss/data/processed/mcda_results:ro
 
   worker:
     <<: *backend
@@ -42,6 +43,8 @@ services:
         bind:
           create_host_path: false
       - snapshots:/var/lib/tourism-dss/snapshots
+      - results:/app/dss/data/processed/mcda_results
 
 volumes:
   snapshots:
+  results:

@@ -53,7 +53,12 @@ class JobStore:
             acquired = connection.execute("SELECT pg_try_advisory_lock(%s) AS acquired", (WORKER_LOCK,)).fetchone()
             yield connection if acquired["acquired"] else None
 
-    def close_interrupted_jobs(self, connection) -> None:
+    def close_interrupted_jobs(self, connection, published_summary) -> None:
+        scoring_jobs = connection.execute("SELECT id FROM dss_app.evaluations WHERE status = 'scoring'").fetchall()
+        for job in scoring_jobs:
+            summary = published_summary(job["id"])
+            if summary is not None:
+                self.advance(connection, job["id"], "scoring", "completed", result=summary)
         connection.execute("""
             UPDATE dss_app.evaluations
             SET status = 'failed', error_code = 'worker_interrupted', updated_at = now()

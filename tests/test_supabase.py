@@ -16,13 +16,14 @@ from scripts import run_suitability_workflow as runner
 from tourism_ssdss.application import worker
 from tourism_ssdss.data.config import load_schema_config
 from tourism_ssdss.data.repository import SnapshotRepository
-from tourism_ssdss.data.supabase import SupabaseBatchError, load_supabase_dataset
+from tourism_ssdss.data.supabase import SupabaseBatchError, get_published_run_id, load_supabase_dataset
 from tourism_ssdss.export.tsvo_graph import RES_NS, TSVO_NS, canonical_gn_iri
 from tourism_ssdss.utils.paths import PROJECT_ROOT
 from tourism_ssdss.workflow import AssessmentService, SuitabilityWorkflow
 
 
-def test_web_worker_captures_published_run_and_persists_assessment(db, monkeypatch, tmp_path):
+@pytest.mark.parametrize("existing_batch", [True, False])
+def test_web_worker_captures_published_run_and_persists_assessment(db, monkeypatch, tmp_path, existing_batch):
     repository = SnapshotRepository(tmp_path / "snapshots")
     workflow = SuitabilityWorkflow.create_default(assessment_service=AssessmentService(repository))
     store = MagicMock()
@@ -33,13 +34,25 @@ def test_web_worker_captures_published_run_and_persists_assessment(db, monkeypat
         "rule_set_version": "0.2.0",
         "scenario_id": "baseline_equal_weight_v3",
     }
-    publish = MagicMock(return_value=db.run_id)
+    batch = db.rows["dss_published_batches"][:]
+    if not existing_batch:
+        db.rows["dss_published_batches"].clear()
+
+    def publish_batch(ds_id):
+        db.rows["dss_published_batches"].extend(batch)
+        return db.run_id
+
+    publish = MagicMock(side_effect=publish_batch)
     monkeypatch.setattr(worker, "collect_and_publish", publish)
     monkeypatch.setattr(worker, "pipeline_root", lambda: PROJECT_ROOT)
+    monkeypatch.setattr(worker, "results_root", lambda: tmp_path / "results")
 
     worker.process_job(store, db.connection, job, workflow, repository, "test-connection")
 
-    publish.assert_called_once_with(db.ds_id)
+    if existing_batch:
+        publish.assert_not_called()
+    else:
+        publish.assert_called_once_with(db.ds_id)
     transitions = store.advance.call_args_list
     assert [call.args[2:] for call in transitions] == [
         ("collecting", "capturing"), ("capturing", "scoring"), ("scoring", "completed"),
@@ -51,6 +64,19 @@ def test_web_worker_captures_published_run_and_persists_assessment(db, monkeypat
     assert [row["gn_id"] for row in payload["divisions"]] == ["GN1", "GN2", "GN3"]
     assert payload["divisions"][-1]["score"] is None
     assert payload["divisions"][-1]["reason_codes"]
+    assert "gn_details" not in payload
+    published = worker.PublishedResults(tmp_path / "results")
+    gn1 = published.gn_detail(job["id"], "GN1")
+    gn2 = published.gn_detail(job["id"], "GN2")
+    gn3 = published.gn_detail(job["id"], "GN3")
+    assert published.summary(job["id"]) == payload
+    assert len(gn1["businesses"]) == 1
+    assert gn1["businesses"][0]["categories"] == ["Accommodation", "Food Beverage"]
+    assert gn1["attractions"][0]["primary_for_gn"] and not gn1["attractions"][0]["intersects_gn"]
+    assert gn2["attractions"][0]["intersects_gn"] and not gn2["attractions"][0]["primary_for_gn"]
+    assert gn2["attractions"][0]["primary_gn_id"] == "GN1"
+    assert gn3["explanation"] is None and gn3["indicators"] == []
+    assert all(detail["snapshot_id"] == payload["snapshot_id"] for detail in (gn1, gn2, gn3))
 
 
 def test_web_worker_fails_when_the_published_run_is_replaced(db, monkeypatch, tmp_path):
@@ -58,13 +84,35 @@ def test_web_worker_fails_when_the_published_run_is_replaced(db, monkeypatch, tm
     workflow = SuitabilityWorkflow.create_default(assessment_service=AssessmentService(repository))
     store = MagicMock()
     job = {"id": uuid4(), "ds_id": db.ds_id}
-    monkeypatch.setattr(worker, "collect_and_publish", lambda ds_id: "REPLACED-RUN")
+    def find_run(ds_id, *, dsn):
+        run = get_published_run_id(ds_id, dsn=dsn)
+        db.rows["dss_published_batches"][0]["pipeline_run_id"] = "REPLACED-RUN"
+        return run
+
+    publish = MagicMock()
+    monkeypatch.setattr(worker, "get_published_run_id", find_run)
+    monkeypatch.setattr(worker, "collect_and_publish", publish)
     monkeypatch.setattr(worker, "pipeline_root", lambda: PROJECT_ROOT)
 
     worker.process_job(store, db.connection, job, workflow, repository, "test-connection")
 
     store.advance.assert_called_with(db.connection, job["id"], "capturing", "failed", error_code="capture_failed")
+    publish.assert_not_called()
     assert not repository.list_snapshots()
+
+
+def test_web_worker_does_not_collect_if_batch_lookup_fails(db, monkeypatch, tmp_path):
+    repository = SnapshotRepository(tmp_path / "snapshots")
+    store = MagicMock()
+    job = {"id": uuid4(), "ds_id": db.ds_id}
+    db.driver.connect.side_effect = db.driver.Error("Database unavailable")
+    publish = MagicMock()
+    monkeypatch.setattr(worker, "collect_and_publish", publish)
+
+    worker.process_job(store, db.connection, job, MagicMock(), repository, "test-connection")
+
+    store.advance.assert_called_once_with(db.connection, job["id"], "collecting", "failed", error_code="capture_failed")
+    publish.assert_not_called()
 
 
 @pytest.fixture
@@ -113,8 +161,7 @@ def db(monkeypatch):
     queries = []
 
     def execute(sql, params=None):
-        if not queries:
-            assert sql == "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
+        if sql == "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY":
             queries.append("transaction")
             return None
         assert params == (ds_id,)
@@ -123,9 +170,9 @@ def db(monkeypatch):
         result = rows[table]
         cursor = MagicMock()
         cursor.__enter__.return_value = cursor
-        cursor.description = [SimpleNamespace(name=name) for name in result[0]]
+        cursor.description = [SimpleNamespace(name=name) for name in result[0]] if result else []
         values = [tuple(row.values()) for row in result]
-        cursor.fetchone.return_value = values[0]
+        cursor.fetchone.return_value = values[0] if values else None
         cursor.fetchall.return_value = values
         return cursor
 

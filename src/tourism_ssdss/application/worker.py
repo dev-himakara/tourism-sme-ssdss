@@ -5,55 +5,19 @@ import logging
 import time
 from typing import TYPE_CHECKING
 
-import pandas as pd
-
 from tourism_ssdss.application.collection import collect_and_publish
-from tourism_ssdss.application.settings import pipeline_root, required_env, snapshots_root
+from tourism_ssdss.application.dashboard import prepare_dashboard
+from tourism_ssdss.application.published import PublishedResults
+from tourism_ssdss.application.settings import pipeline_root, required_env, results_root, snapshots_root
 from tourism_ssdss.data.repository import SnapshotRepository
-from tourism_ssdss.data.supabase import load_supabase_dataset
+from tourism_ssdss.data.supabase import get_published_run_id, load_supabase_dataset
+from tourism_ssdss.export.snapshot_evidence import export_tsvo_snapshot_evidence
 from tourism_ssdss.workflow import AssessmentService, SuitabilityWorkflow
 
 if TYPE_CHECKING:
     from tourism_ssdss.application.jobs import JobStore
 
 logger = logging.getLogger(__name__)
-FAILURES = {
-    "collecting": "collection_failed",
-    "capturing": "capture_failed",
-    "scoring": "assessment_failed",
-}
-
-
-def assessment_payload(job: dict, manifest, result, gn_names: dict[str, str]) -> dict:
-    report = result.readiness_report
-    context = result.export_context
-    rows = []
-    for row in result.assessment_output.itertuples(index=False):
-        gn_id = str(row.gn_id)
-        rows.append({
-            "gn_id": gn_id,
-            "gn_name": gn_names.get(gn_id) or gn_id,
-            "readiness_status": row.readiness_status,
-            "reason_codes": list(row.reason_codes),
-            "affected_inputs": list(row.affected_inputs),
-            "warnings": list(row.warnings),
-            "score": None if pd.isna(row.suitability_score) else float(row.suitability_score),
-            "rank": None if pd.isna(row.rank) else int(row.rank),
-        })
-    rows.sort(key=lambda row: (row["rank"] is None, row["rank"] or 0, row["gn_name"], row["gn_id"]))
-    return {
-        "evaluation_id": str(job["id"]),
-        "ds_id": job["ds_id"],
-        "business_category": context.business_category,
-        "pipeline_run_id": manifest.pipeline_run_id,
-        "snapshot_id": manifest.snapshot_id,
-        "rule_set_version": context.rule_set_version,
-        "scenario_id": context.scenario_id,
-        "scenario_version": context.scenario_version,
-        "readiness_policy_version": report.policy_version,
-        "evaluated_at": context.run_timestamp.isoformat(),
-        "divisions": rows,
-    }
 
 
 def process_job(
@@ -66,8 +30,15 @@ def process_job(
 ) -> None:
     evaluation_id = job["id"]
     stage = "collecting"
+    failure_code = "capture_failed"
     try:
-        pipeline_run_id = collect_and_publish(job["ds_id"])
+        pipeline_run_id = get_published_run_id(job["ds_id"], dsn=reader_dsn)
+        if pipeline_run_id is None:
+            failure_code = "collection_failed"
+            pipeline_run_id = collect_and_publish(job["ds_id"])
+            failure_code = "capture_failed"
+        else:
+            logger.info("Evaluation %s reusing published run %s for %s", evaluation_id, pipeline_run_id, job["ds_id"])
         store.advance(connection, evaluation_id, stage, "capturing", pipeline_run_id=pipeline_run_id)
         stage = "capturing"
 
@@ -78,6 +49,7 @@ def process_job(
         manifest = assessment.manifest
         store.advance(connection, evaluation_id, stage, "scoring", snapshot_id=manifest.snapshot_id)
         stage = "scoring"
+        failure_code = "assessment_failed"
 
         result = workflow.evaluate_snapshot(
             repository, manifest.snapshot_id, job["business_category"],
@@ -86,11 +58,22 @@ def process_job(
         )
         gn_rows = assessment.load_result.df
         gn_names = dict(zip(gn_rows["gn_id"].astype(str), gn_rows["gn_name"].fillna("").astype(str)))
-        payload = assessment_payload(job, manifest, result, gn_names)
-        store.advance(connection, evaluation_id, stage, "completed", result=payload)
+        gn_warnings = {row.gn_id: list(row.warnings) for row in result.readiness_report.results if row.warnings}
+        export_path = results_root() / manifest.snapshot_id / result.export_context.scenario_id
+        export_path /= f"tsvo_evidence_{evaluation_id}.trig"
+        export_tsvo_snapshot_evidence(result, repository, export_path)
+        payload = prepare_dashboard(export_path, evaluation_id=evaluation_id, gn_names=gn_names, gn_warnings=gn_warnings)
+        if (payload["snapshot_id"], payload["ds_id"], payload["scenario_id"]) != (
+            manifest.snapshot_id, job["ds_id"], job["scenario_id"],
+        ):
+            raise ValueError("The published export does not match the captured evaluation.")
+        payload.update(ds_name=job.get("ds_name"), district=job.get("district"))
+        summary = PublishedResults(results_root()).publish(payload)
     except Exception as exc:
         logger.error("Evaluation %s failed during %s (%s)", evaluation_id, stage, type(exc).__name__)
-        store.advance(connection, evaluation_id, stage, "failed", error_code=FAILURES[stage])
+        store.advance(connection, evaluation_id, stage, "failed", error_code=failure_code)
+        return
+    store.advance(connection, evaluation_id, stage, "completed", result=summary)
 
 
 def main() -> None:
@@ -108,7 +91,7 @@ def main() -> None:
         try:
             with store.worker_session() as connection:
                 if connection is not None:
-                    store.close_interrupted_jobs(connection)
+                    store.close_interrupted_jobs(connection, PublishedResults(results_root()).summary)
                     logger.info("Evaluation worker ready.")
                     while True:
                         job = store.claim(connection)
