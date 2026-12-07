@@ -1314,9 +1314,6 @@
         <ObjectProperty IRI="#generatedByModelRun"/>
     </FunctionalObjectProperty>
     <FunctionalObjectProperty>
-        <ObjectProperty IRI="#hasBusinessCategory"/>
-    </FunctionalObjectProperty>
-    <FunctionalObjectProperty>
         <ObjectProperty IRI="#hasDestinationType"/>
     </FunctionalObjectProperty>
     <FunctionalObjectProperty>
@@ -2557,7 +2554,7 @@
     </AnnotationAssertion>
     <AnnotationAssertion>
         <AnnotationProperty abbreviatedIRI="rdfs:label"/>
-        <AnonymousIndividual nodeID="_:genid2147483651"/>
+        <AnonymousIndividual nodeID="_:genid2147483648"/>
         <Literal datatypeIRI="http://www.w3.org/2000/01/rdf-schema#Literal">Test GN Division C</Literal>
     </AnnotationAssertion>
     <AnnotationPropertyRange>

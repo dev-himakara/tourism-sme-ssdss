@@ -9,8 +9,8 @@ COPY tourism-sme-ssdss/requirements*.txt ./
 COPY Map-API-data-pipeline/requirements.txt /app/pipeline/requirements.txt
 RUN pip install --no-cache-dir -r requirements-app.txt -r /app/pipeline/requirements.txt \
     && useradd --create-home --uid 10001 appuser \
-    && mkdir -p /var/lib/tourism-dss/snapshots \
-    && chown -R appuser:appuser /var/lib/tourism-dss
+    && mkdir -p /app/dss/outputs/logs /var/lib/tourism-dss/snapshots \
+    && chown -R appuser:appuser /app/dss/outputs /var/lib/tourism-dss
 
 COPY tourism-sme-ssdss/src ./src
 COPY tourism-sme-ssdss/config/settings.yaml ./config/settings.yaml
