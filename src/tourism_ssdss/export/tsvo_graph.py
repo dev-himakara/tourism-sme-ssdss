@@ -100,6 +100,18 @@ def _eval_discriminator(payload: TSVOResultsPayload) -> str:
     return hashlib.sha256(key.encode("utf-8")).hexdigest()[:8]
 
 
+def _evaluation_key(payload: TSVOResultsPayload) -> str:
+    return f"{_safe_id(payload.run_id)}_{_eval_discriminator(payload)}"
+
+
+def canonical_dataset_version_iri(snapshot_id: str) -> str:
+    return f"{DATA_NS}Dataset_{_safe_id(snapshot_id)}"
+
+
+def canonical_ds_iri(ds_id: str) -> str:
+    return f"{TSVO_NS}DS_{_safe_id(ds_id)}"
+
+
 def canonical_gn_iri(gn_id: str) -> str:
     """Single canonical GNDivision IRI mapping shared across runs."""
     clean = _safe_id(gn_id)
@@ -161,13 +173,12 @@ class TSVOGraphBuilder:
         triples: List[Tuple[str, str, str]] = []
         rdf_type = _iri(f"{RDF_NS}type")
 
-        safe_run = _safe_id(payload.run_id)
-        safe_eval = f"{safe_run}_{_eval_discriminator(payload)}"
+        safe_eval = _evaluation_key(payload)
         safe_ds = _safe_id(payload.dataset_version_id)
         safe_cat = _safe_id(payload.business_category)
 
         run_iri = _iri(f"{DATA_NS}Run_{safe_eval}")
-        dataset_iri = _iri(f"{DATA_NS}Dataset_{safe_ds}")
+        dataset_iri = _iri(canonical_dataset_version_iri(payload.dataset_version_id))
         category_iri = _iri(canonical_category_iri(payload.business_category))
         ruleset_iri = _iri(payload.rule_set_iri)
 
@@ -366,7 +377,7 @@ class TSVOGraphBuilder:
         for gn_id, ds_id in evidence.divisions:
             if ds_id and ds_id not in {"<NA>", "None", "nan"}:
                 gn = _iri(canonical_gn_iri(gn_id))
-                ds = _iri(f"{TSVO_NS}DS_{_safe_id(ds_id)}")
+                ds = _iri(canonical_ds_iri(ds_id))
                 type_as(ds, "DSDivision")
                 add(ds, "hasIdentifier", _lit_str(ds_id))
                 add(gn, "belongsToDSDivision", ds)

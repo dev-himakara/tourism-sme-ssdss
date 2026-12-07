@@ -91,3 +91,24 @@ python scripts/run_suitability_workflow.py --snapshot-id YOUR_SAVED_SNAPSHOT_ID 
 
 Only the current published batch for a DS can be captured from Supabase.
 Use an existing local snapshot to replay a batch that has since been replaced.
+
+### Query a scored snapshot with SPARQL
+
+Add `--export-evidence` to a Supabase run or an offline replay of a saved
+Supabase snapshot:
+
+```powershell
+python scripts/run_suitability_workflow.py --supabase --export-evidence
+
+python scripts/run_suitability_workflow.py --snapshot-id YOUR_SAVED_SNAPSHOT_ID `
+  --rule-set-version 0.2.0 --scenario-id baseline_equal_weight_v3 --export-evidence
+```
+
+Load the logged `tsvo_evidence_*.trig` file into an RDF dataset and run
+[the example SPARQL query](docs/sparql/snapshot-evidence.rq). The file contains
+the assessment results and the captured businesses and attractions in two
+named graphs. Follow `res:hasEvidenceGraph` from the evaluation's dataset
+version to query only its evidence. The evidence shows recorded categories,
+business assignments, primary GN assignments and POI intersections. It does
+not identify the individual records included in each scoring aggregate.
+Use `--export-ttl` as well if you need the standalone results Turtle file.

@@ -8,11 +8,14 @@ from unittest.mock import MagicMock
 
 import pandas as pd
 import pytest
+from rdflib import Dataset, Namespace
+from rdflib.namespace import RDF
 
 from scripts import run_suitability_workflow as runner
 from tourism_ssdss.data.config import load_schema_config
 from tourism_ssdss.data.repository import SnapshotRepository
 from tourism_ssdss.data.supabase import SupabaseBatchError, load_supabase_dataset
+from tourism_ssdss.export.tsvo_graph import RES_NS, TSVO_NS, canonical_gn_iri
 from tourism_ssdss.utils.paths import PROJECT_ROOT
 from tourism_ssdss.workflow import SuitabilityWorkflow
 
@@ -43,13 +46,20 @@ def db(monkeypatch):
             dict(template, gn_id="GN2", business_density_Accommodation=3.0, business_count_Accommodation=3),
             dict(template, gn_id="GN3", data_quality_flag="LIMITED_BUSINESS_COVERAGE"),
         ],
-        "sme_businesses": [{"business_id": "B1", "business_status": "OPERATIONAL", "pipeline_run_id": run_id}],
+        "sme_businesses": [{
+            "business_id": "B1", "business_name": 'Bay "View"', "gn_id": "GN1",
+            "business_status": "OPERATIONAL", "pipeline_run_id": run_id,
+        }],
         "sme_business_categories": [
             {"business_id": "B1", "business_category": "Accommodation"},
             {"business_id": "B1", "business_category": "Food_Beverage"},
         ],
-        "ds_poi_attractions": [{"osm_uid": "way_7", "poi_name": "Beach", "pipeline_run_id": run_id}],
-        "poi_gn_intersections": [{"osm_uid": "way_7", "gn_id": "GN1", "ds_id": ds_id}],
+        "ds_poi_attractions": [{
+            "osm_uid": "way_7", "poi_name": "Beach", "poi_group": "Coastal_Asset",
+            "primary_gn_id": "GN1", "license_code": "ODbL 1.0",
+            "attribution_text": "OpenStreetMap contributors", "pipeline_run_id": run_id,
+        }],
+        "poi_gn_intersections": [{"osm_uid": "way_7", "gn_id": "GN2", "ds_id": ds_id}],
     }
     connection = MagicMock()
     connection.__enter__.return_value = connection
@@ -129,11 +139,33 @@ def test_supabase_cli_captures_and_replays_database_batch(db, monkeypatch, tmp_p
     assert loaded["data_collection_date"].iloc[0] == pd.Timestamp("2025-09-30T09:53:11")
     db.rows["sme_businesses"][0]["business_status"] = "CLOSED"
     assert pd.read_parquet(snapshot_path / "sme_businesses.parquet").loc[0, "business_status"] == "OPERATIONAL"
-    monkeypatch.setattr(sys, "argv", ["run_suitability_workflow.py", "--snapshot-id", manifest.snapshot_id, *scenario_args])
+    monkeypatch.setattr(sys, "argv", [
+        "run_suitability_workflow.py", "--snapshot-id", manifest.snapshot_id, "--export-evidence", *scenario_args,
+    ])
     runner.main()
     db.driver.connect.assert_called_once()
     for csv_file in score_dir.glob("assessment_output_*.csv"):
         pd.testing.assert_frame_equal(initial, pd.read_csv(csv_file))
+
+    evidence_path, = score_dir.glob("tsvo_evidence_*.trig")
+    dataset = Dataset()
+    dataset.parse(evidence_path, format="trig")
+    query = (PROJECT_ROOT / "docs/sparql/snapshot-evidence.rq").read_text(encoding="utf-8")
+    business, = list(dataset.query(query))
+    assert str(business.gn) == canonical_gn_iri("GN1")
+    assert str(business.businessName) == 'Bay "View"'
+    assert str(business.status) == "OPERATIONAL"
+    assert float(business.score) == pytest.approx(
+        initial.loc[initial["gn_id"] == "GN1", "suitability_score"].iloc[0]
+    )
+    tsvo, res = Namespace(TSVO_NS), Namespace(RES_NS)
+    graph_id, = {o for _, _, o, _ in dataset.quads((None, res.hasEvidenceGraph, None, None))}
+    evidence = dataset.graph(graph_id)
+    assert set(evidence.objects(business.business, tsvo.hasBusinessCategory)) == {tsvo.Accommodation, tsvo.FoodBeverage}
+    poi, = evidence.subjects(RDF.type, tsvo.TouristAttraction)
+    primary, = evidence.objects(poi, tsvo.hasPrimaryGNDivision)
+    intersection, = evidence.objects(poi, tsvo.intersectsGNDivision)
+    assert (str(primary), str(intersection)) == (canonical_gn_iri("GN1"), canonical_gn_iri("GN2"))
 
     (snapshot_path / "poi_gn_intersections.parquet").write_bytes(b"changed")
     with pytest.raises(ValueError, match="failed checksum.*poi_gn_intersections"):

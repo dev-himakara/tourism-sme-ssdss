@@ -18,6 +18,7 @@ from tourism_ssdss.data.loader import load_gn_master_dataset
 from tourism_ssdss.data.repository import SnapshotRepository
 from tourism_ssdss.data.supabase import load_supabase_dataset
 from tourism_ssdss.data.validator import validate_gn_dataset
+from tourism_ssdss.export.snapshot_evidence import export_tsvo_snapshot_evidence
 from tourism_ssdss.export.turtle_writer import export_tsvo_results
 from tourism_ssdss.utils.artifacts import output_timestamp, save_pickle
 from tourism_ssdss.utils.logging import configure_cli_logging
@@ -61,9 +62,15 @@ def main():
     )
     parser.add_argument("--run-id", default=None, help="Optional explicit evaluation run ID")
     parser.add_argument("--export-ttl", action="store_true", help="Opt-in export of TSVO results graph to Turtle (.ttl)")
+    parser.add_argument(
+        "--export-evidence", action="store_true",
+        help="Export results and captured Supabase evidence as named graphs (.trig)",
+    )
     parser.add_argument("--export-path", default=None, help="Optional explicit output path for Turtle (.ttl) export")
-    parser.add_argument("--overwrite-export", action="store_true", help="Allow overwriting an existing .ttl export")
+    parser.add_argument("--overwrite-export", action="store_true", help="Allow replacing an existing RDF export")
     args = parser.parse_args()
+    if args.export_evidence and (args.dataset_path or not (args.supabase or args.snapshot_id)):
+        parser.error("--export-evidence requires --supabase or --snapshot-id for a saved Supabase snapshot.")
     dsn = None
     if args.supabase:
         if args.dataset_path or args.snapshot_id:
@@ -177,6 +184,15 @@ def main():
             logger.info(f"TSVO results Turtle exported to {written}")
         except Exception as exc:
             logger.error(f"TSVO results export failed: {exc}")
+            sys.exit(1)
+
+    if args.export_evidence:
+        evidence_path = out_dir / f"tsvo_evidence_{ts}.trig"
+        try:
+            written = export_tsvo_snapshot_evidence(result, repo, evidence_path, overwrite=args.overwrite_export)
+            logger.info("TSVO results and snapshot evidence exported to %s", written)
+        except Exception as exc:
+            logger.error("TSVO snapshot evidence export failed: %s", exc)
             sys.exit(1)
 
 

@@ -11,7 +11,7 @@ from typing import Tuple, List
 from uuid import uuid4
 import pandas as pd
 
-from tourism_ssdss.data.contracts import LoadResult, QualityReport, SnapshotManifest, QualityIssue
+from tourism_ssdss.data.contracts import DatabaseCapture, LoadResult, QualityReport, SnapshotManifest, QualityIssue
 from tourism_ssdss.data.config import load_snapshot_policy
 from tourism_ssdss.utils.paths import DATA_SNAPSHOTS
 
@@ -186,12 +186,42 @@ class SnapshotRepository:
 
         return manifest
 
-    def load_snapshot(self, snapshot_id: str, snapshot_policy_path: str | Path = None) -> Tuple[pd.DataFrame, SnapshotManifest, QualityReport]:
+    def _read_verified_manifest(self, snapshot_id: str, manifest_name: str) -> tuple[Path, SnapshotManifest]:
         target_dir, = _artifact_paths(self.snapshots_root, [snapshot_id])
         if snapshot_id.startswith(".snapshot-"):
             raise FileNotFoundError(f"Snapshot '{snapshot_id}' has not been published.")
         if not target_dir.exists():
             raise FileNotFoundError(f"Snapshot directory not found: {target_dir}")
+        with (target_dir / manifest_name).open(encoding="utf-8") as stream:
+            manifest = SnapshotManifest(**json.load(stream))
+        for artifact in _artifact_paths(target_dir, list(manifest.artifact_checksums_sha256)):
+            if _file_sha256(artifact) != manifest.artifact_checksums_sha256[artifact.name]:
+                raise ValueError(f"Snapshot '{snapshot_id}' failed checksum verification for '{artifact.name}'.")
+        return target_dir, manifest
+
+    def load_snapshot_evidence(self, snapshot_id: str) -> DatabaseCapture:
+        """Read supporting Parquet records from a verified database snapshot."""
+        policy = load_snapshot_policy()
+        directory = policy.get("directory_structure", {})
+        target_dir, manifest = self._read_verified_manifest(snapshot_id, directory.get("manifest_filename", "manifest.json"))
+        if manifest.snapshot_id != snapshot_id:
+            raise ValueError(f"Snapshot directory '{snapshot_id}' does not match its manifest.")
+        if not (manifest.source_table and manifest.source_ds_id and manifest.dataset_extraction_timestamp):
+            raise ValueError(f"Snapshot '{snapshot_id}' has no captured database evidence.")
+
+        dataset_name = directory.get("dataset_filename", "gn_master_dataset.parquet")
+        engine = policy.get("parquet_engine", "pyarrow")
+        tables = {
+            Path(name).stem: pd.read_parquet(target_dir / name, engine=engine)
+            for name in manifest.artifact_checksums_sha256
+            if name != dataset_name and name.endswith(".parquet")
+        }
+        return DatabaseCapture(
+            manifest.source_table, manifest.source_ds_id, manifest.pipeline_run_id,
+            manifest.dataset_extraction_timestamp, tables,
+        )
+
+    def load_snapshot(self, snapshot_id: str, snapshot_policy_path: str | Path = None) -> Tuple[pd.DataFrame, SnapshotManifest, QualityReport]:
 
         policy = load_snapshot_policy(snapshot_policy_path)
         dir_struct = policy.get("directory_structure", {})
@@ -204,12 +234,7 @@ class SnapshotRepository:
             import pyarrow
         except ImportError:
             raise ImportError(f"{engine} is required to read/write DSS Parquet snapshots.")
-        with open(target_dir / manifest_name, "r", encoding="utf-8") as f:
-            m_dict = json.load(f)
-            manifest = SnapshotManifest(**m_dict)
-        for artifact in _artifact_paths(target_dir, list(manifest.artifact_checksums_sha256)):
-            if _file_sha256(artifact) != manifest.artifact_checksums_sha256[artifact.name]:
-                raise ValueError(f"Snapshot '{snapshot_id}' failed checksum verification for '{artifact.name}'.")
+        target_dir, manifest = self._read_verified_manifest(snapshot_id, manifest_name)
 
         df = pd.read_parquet(target_dir / dataset_name, engine=engine)
         with open(target_dir / report_name, "r", encoding="utf-8") as f:
