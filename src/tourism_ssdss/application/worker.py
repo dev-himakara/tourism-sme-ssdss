@@ -5,13 +5,14 @@ import logging
 import time
 from typing import TYPE_CHECKING
 
-from tourism_ssdss.application.collection import collect_and_publish
+from tourism_ssdss.application.collection import CollectionBudgetExceeded, collect_and_publish
 from tourism_ssdss.application.dashboard import prepare_dashboard
 from tourism_ssdss.application.published import PublishedResults
 from tourism_ssdss.application.settings import pipeline_root, required_env, results_root, snapshots_root
 from tourism_ssdss.data.repository import SnapshotRepository
 from tourism_ssdss.data.supabase import get_published_run_id, load_supabase_dataset
 from tourism_ssdss.export.snapshot_evidence import export_tsvo_snapshot_evidence
+from tourism_ssdss.features.category_feature_deriver import FeatureDerivationError
 from tourism_ssdss.workflow import AssessmentService, SuitabilityWorkflow
 
 if TYPE_CHECKING:
@@ -70,7 +71,10 @@ def process_job(
         payload.update(ds_name=job.get("ds_name"), district=job.get("district"))
         summary = PublishedResults(results_root()).publish(payload)
     except Exception as exc:
-        logger.error("Evaluation %s failed during %s (%s)", evaluation_id, stage, type(exc).__name__)
+        detail = f"{type(exc).__name__}: {exc}" if isinstance(exc, FeatureDerivationError) else type(exc).__name__
+        logger.error("Evaluation %s failed during %s (%s)", evaluation_id, stage, detail)
+        if isinstance(exc, CollectionBudgetExceeded):
+            failure_code = "collection_budget_exceeded"
         store.advance(connection, evaluation_id, stage, "failed", error_code=failure_code)
         return
     store.advance(connection, evaluation_id, stage, "completed", result=summary)

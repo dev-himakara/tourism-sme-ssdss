@@ -12,6 +12,10 @@ from tempfile import TemporaryDirectory
 from tourism_ssdss.application.settings import boundary_path, pipeline_root
 
 
+class CollectionBudgetExceeded(RuntimeError):
+    """The collector exited using the request-budget status from run_for_dss."""
+
+
 def collect_and_publish(ds_id: str) -> str:
     root = pipeline_root()
     ds_boundary, gn_boundary = boundary_path(3), boundary_path(4)
@@ -34,11 +38,14 @@ def collect_and_publish(ds_id: str) -> str:
             shutil.copy2(root / "input" / name, inputs / name)
         receipt_path = workspace / "publication.json"
 
-        subprocess.run([
+        process = subprocess.run([
             sys.executable, "-m", "src.run_for_dss",
             "--ds-id", ds_id, "--ds-boundary", str(ds_boundary), "--gn-boundary", str(gn_boundary),
             "--receipt", str(receipt_path),
-        ], cwd=workspace, env=env, check=True, timeout=3600)
+        ], cwd=workspace, env=env, timeout=3600)
+        if process.returncode == 20:
+            raise CollectionBudgetExceeded("The configured Google Places request budget was insufficient.")
+        process.check_returncode()
 
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
         pipeline_run_id = receipt.get("pipeline_run_id")

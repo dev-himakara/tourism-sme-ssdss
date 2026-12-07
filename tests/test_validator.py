@@ -1,7 +1,8 @@
 import pytest
 import pandas as pd
 import yaml
-from datetime import datetime
+from datetime import datetime, timezone
+from tourism_ssdss.data import validator
 from tourism_ssdss.data.validator import validate_gn_dataset
 from tourism_ssdss.data.contracts import LoadResult
 
@@ -114,6 +115,20 @@ def test_validator_ranges(base_load_result, test_config_paths):
     out_df, report = validate_gn_dataset(base_load_result, rules_path, schema_path)
     assert report.overall_status == "FAIL"
     assert any(i.rule_name == "Range" and "gn_point_on_surface_lat/lon" in i.column for i in report.issues)
+
+def test_validator_compares_naive_utc_dates_to_the_utc_clock(base_load_result, test_config_paths, monkeypatch):
+    class FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            assert tz is timezone.utc
+            return datetime(2026, 12, 7, 15, 6, tzinfo=tz)
+
+    monkeypatch.setattr(validator, "datetime", FixedClock)
+    rules_path, schema_path = test_config_paths
+    base_load_result.df.loc[0, "data_collection_date"] = pd.Timestamp("2026-12-07T16:14:45")
+    _, report = validate_gn_dataset(base_load_result, rules_path, schema_path)
+    assert report.overall_status == "FAIL"
+    assert any(issue.column == "data_collection_date" for issue in report.issues)
 
 def test_validator_consistency(base_load_result, test_config_paths):
     rules_path, schema_path = test_config_paths

@@ -17,6 +17,7 @@ from tourism_ssdss.application import worker
 from tourism_ssdss.data.config import load_schema_config
 from tourism_ssdss.data.repository import SnapshotRepository
 from tourism_ssdss.data.supabase import SupabaseBatchError, get_published_run_id, load_supabase_dataset
+from tourism_ssdss.data.validator import validate_gn_dataset
 from tourism_ssdss.export.tsvo_graph import RES_NS, TSVO_NS, canonical_gn_iri
 from tourism_ssdss.utils.paths import PROJECT_ROOT
 from tourism_ssdss.workflow import AssessmentService, SuitabilityWorkflow
@@ -115,6 +116,22 @@ def test_web_worker_does_not_collect_if_batch_lookup_fails(db, monkeypatch, tmp_
     publish.assert_not_called()
 
 
+def test_web_worker_reports_collection_budget_failure(db, monkeypatch, tmp_path):
+    db.rows["dss_published_batches"].clear()
+    store = MagicMock()
+    job = {"id": uuid4(), "ds_id": db.ds_id}
+    collect = MagicMock(side_effect=worker.CollectionBudgetExceeded)
+    monkeypatch.setattr(worker, "collect_and_publish", collect)
+    repository = SnapshotRepository(tmp_path / "snapshots")
+
+    worker.process_job(store, db.connection, job, MagicMock(), repository, "test-connection")
+
+    collect.assert_called_once_with(db.ds_id)
+    store.advance.assert_called_once_with(
+        db.connection, job["id"], "collecting", "failed", error_code="collection_budget_exceeded",
+    )
+
+
 @pytest.fixture
 def db(monkeypatch):
     ds_id = "LK3239"
@@ -133,7 +150,8 @@ def db(monkeypatch):
     )
     rows = {
         "dss_published_batches": [{
-            "pipeline_run_id": run_id, "extracted_at": datetime(2025, 10, 1, tzinfo=timezone.utc),
+            "pipeline_run_id": run_id, "published_at": datetime(2025, 9, 30, 10, 47, tzinfo=timezone.utc),
+            "extracted_at": datetime(2025, 10, 1, tzinfo=timezone.utc),
             "gn_rows": 3, "business_rows": 1, "category_rows": 2, "poi_rows": 1, "intersection_rows": 1,
         }],
         "gn_division_master": [
@@ -181,6 +199,25 @@ def db(monkeypatch):
     monkeypatch.setitem(sys.modules, "psycopg", driver)
     monkeypatch.setenv("DSS_SUPABASE_DSN", "test-connection")
     return SimpleNamespace(rows=rows, driver=driver, connection=connection, queries=queries, ds_id=ds_id, run_id=run_id)
+
+
+def test_supabase_normalises_legacy_collection_date_without_changing_valid_dates(db):
+    first, second, third = db.rows["gn_division_master"]
+    legacy_date = datetime(2025, 9, 30, 16, 14, 45, tzinfo=timezone.utc)
+    first.update(source_name="Tourism SME Pipeline", data_collection_date=legacy_date)
+    second.update(source_name="Tourism SME Pipeline")
+    third.update(data_collection_date=legacy_date)
+
+    result = load_supabase_dataset(db.ds_id, db.run_id)
+
+    assert result.df["data_collection_date"].tolist() == [
+        pd.Timestamp("2025-09-30T10:44:45"),
+        pd.Timestamp("2025-09-30T09:53:11"),
+        pd.Timestamp("2025-09-30T16:14:45"),
+    ]
+    assert first["data_collection_date"] == legacy_date
+    _, quality = validate_gn_dataset(result)
+    assert quality.critical_issue_count == 0
 
 
 def test_supabase_cli_captures_and_replays_database_batch(db, monkeypatch, tmp_path):
