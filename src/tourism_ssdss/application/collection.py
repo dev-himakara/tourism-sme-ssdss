@@ -16,7 +16,7 @@ class CollectionBudgetExceeded(RuntimeError):
     """The collector exited using the request-budget status from run_for_dss."""
 
 
-def collect_and_publish(ds_id: str) -> str:
+def collect_and_publish(ds_id: str, *, progress_path: Path | None = None) -> str:
     root = pipeline_root()
     ds_boundary, gn_boundary = boundary_path(3), boundary_path(4)
     for boundary in (ds_boundary, gn_boundary):
@@ -38,11 +38,14 @@ def collect_and_publish(ds_id: str) -> str:
             shutil.copy2(root / "input" / name, inputs / name)
         receipt_path = workspace / "publication.json"
 
-        process = subprocess.run([
+        command = [
             sys.executable, "-m", "src.run_for_dss",
             "--ds-id", ds_id, "--ds-boundary", str(ds_boundary), "--gn-boundary", str(gn_boundary),
             "--receipt", str(receipt_path),
-        ], cwd=workspace, env=env, timeout=3600)
+        ]
+        if progress_path is not None:
+            command.extend(["--progress-file", str(progress_path.resolve())])
+        process = subprocess.run(command, cwd=workspace, env=env, timeout=3600)
         if process.returncode == 20:
             raise CollectionBudgetExceeded("The configured Google Places request budget was insufficient.")
         process.check_returncode()

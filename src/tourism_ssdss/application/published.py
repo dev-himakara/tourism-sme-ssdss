@@ -10,6 +10,16 @@ from uuid import UUID, uuid4
 class PublishedResults:
     def __init__(self, root: Path):
         self.root = root / "published"
+        self.progress_root = root / "progress"
+
+    def collection_progress_path(self, evaluation_id: UUID) -> Path:
+        return self.progress_root / f"{evaluation_id}.json"
+
+    def collection_progress(self, evaluation_id: UUID) -> dict | None:
+        try:
+            return self._read(self.collection_progress_path(evaluation_id))
+        except (OSError, ValueError):
+            return None
 
     @staticmethod
     def _detail_name(gn_id: str) -> str:

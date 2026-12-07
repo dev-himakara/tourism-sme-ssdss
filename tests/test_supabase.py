@@ -39,8 +39,11 @@ def test_web_worker_captures_published_run_and_persists_assessment(db, monkeypat
     if not existing_batch:
         db.rows["dss_published_batches"].clear()
 
-    def publish_batch(ds_id):
+    def publish_batch(ds_id, *, progress_path):
         db.rows["dss_published_batches"].extend(batch)
+        progress_path.parent.mkdir(parents=True)
+        progress_path.write_text('{"stage": "saving_evidence"}', encoding="utf-8")
+        assert worker.PublishedResults(tmp_path / "results").collection_progress(job["id"]) == {"stage": "saving_evidence"}
         return db.run_id
 
     publish = MagicMock(side_effect=publish_batch)
@@ -53,7 +56,9 @@ def test_web_worker_captures_published_run_and_persists_assessment(db, monkeypat
     if existing_batch:
         publish.assert_not_called()
     else:
-        publish.assert_called_once_with(db.ds_id)
+        progress_path = worker.PublishedResults(tmp_path / "results").collection_progress_path(job["id"])
+        publish.assert_called_once_with(db.ds_id, progress_path=progress_path)
+        assert not progress_path.exists()
     transitions = store.advance.call_args_list
     assert [call.args[2:] for call in transitions] == [
         ("collecting", "capturing"), ("capturing", "scoring"), ("scoring", "completed"),
@@ -122,11 +127,13 @@ def test_web_worker_reports_collection_budget_failure(db, monkeypatch, tmp_path)
     job = {"id": uuid4(), "ds_id": db.ds_id}
     collect = MagicMock(side_effect=worker.CollectionBudgetExceeded)
     monkeypatch.setattr(worker, "collect_and_publish", collect)
+    monkeypatch.setattr(worker, "results_root", lambda: tmp_path / "results")
     repository = SnapshotRepository(tmp_path / "snapshots")
 
     worker.process_job(store, db.connection, job, MagicMock(), repository, "test-connection")
 
-    collect.assert_called_once_with(db.ds_id)
+    progress_path = worker.PublishedResults(tmp_path / "results").collection_progress_path(job["id"])
+    collect.assert_called_once_with(db.ds_id, progress_path=progress_path)
     store.advance.assert_called_once_with(
         db.connection, job["id"], "collecting", "failed", error_code="collection_budget_exceeded",
     )

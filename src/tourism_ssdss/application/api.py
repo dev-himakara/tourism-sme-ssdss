@@ -70,6 +70,8 @@ def create_app(
         if job is None:
             raise HTTPException(404, "Evaluation not found.")
         response.headers["Cache-Control"] = "no-store"
+        if job["status"] == "collecting":
+            return {**job, "progress": request.app.state.published.collection_progress(evaluation_id)}
         return job
 
     @api.get("/api/evaluations/{evaluation_id}/results")

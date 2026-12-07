@@ -30,13 +30,15 @@ def process_job(
     reader_dsn: str,
 ) -> None:
     evaluation_id = job["id"]
+    published = PublishedResults(results_root())
+    progress_path = published.collection_progress_path(evaluation_id)
     stage = "collecting"
     failure_code = "capture_failed"
     try:
         pipeline_run_id = get_published_run_id(job["ds_id"], dsn=reader_dsn)
         if pipeline_run_id is None:
             failure_code = "collection_failed"
-            pipeline_run_id = collect_and_publish(job["ds_id"])
+            pipeline_run_id = collect_and_publish(job["ds_id"], progress_path=progress_path)
             failure_code = "capture_failed"
         else:
             logger.info("Evaluation %s reusing published run %s for %s", evaluation_id, pipeline_run_id, job["ds_id"])
@@ -69,7 +71,7 @@ def process_job(
         ):
             raise ValueError("The published export does not match the captured evaluation.")
         payload.update(ds_name=job.get("ds_name"), district=job.get("district"))
-        summary = PublishedResults(results_root()).publish(payload)
+        summary = published.publish(payload)
     except Exception as exc:
         detail = f"{type(exc).__name__}: {exc}" if isinstance(exc, FeatureDerivationError) else type(exc).__name__
         logger.error("Evaluation %s failed during %s (%s)", evaluation_id, stage, detail)
@@ -77,6 +79,12 @@ def process_job(
             failure_code = "collection_budget_exceeded"
         store.advance(connection, evaluation_id, stage, "failed", error_code=failure_code)
         return
+    finally:
+        try:
+            progress_path.unlink(missing_ok=True)
+            progress_path.with_suffix(".tmp").unlink(missing_ok=True)
+        except OSError:
+            logger.warning("Could not clear temporary progress for evaluation %s", evaluation_id)
     store.advance(connection, evaluation_id, stage, "completed", result=summary)
 
 
