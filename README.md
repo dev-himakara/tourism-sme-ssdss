@@ -1,93 +1,94 @@
-# Tourism SME Spatial Suitability DSS - Data Layer
+# Tourism SME Spatial Suitability DSS
 
-This project implements the data layer for an academic research Decision Support System (DSS) called the Tourism SME Spatial Suitability DSS. It handles the loading, validation, and snapshotting of GN (Grama Niladhari) division datasets.
+This repository implements the **Data and Model Layer** for the **Tourism SME Spatial Suitability Decision Support System (DSS)**. It evaluates the suitability of Grama Niladhari (GN) divisions for tourism SME categories (such as Accommodation) by combining spatial data validation, ontology-driven business rules, evidence-readiness gating, Multi-Criteria Decision Analysis (MCDA), and Semantic Web (TSVO RDF) exports.
+
+## Workflow Diagram
+
+```mermaid
+flowchart TD
+    A["Data Source<br/>(Local CSV/Parquet or Supabase Batch)"] --> B["Spatial Bounds Check & Validation"]
+    B --> C["Parquet Snapshot<br/>(data/snapshots/)"]
+    C --> D["Rule Resolution<br/>(OWL/XML Ontology or YAML)"]
+    D --> E["Category Feature Derivation"]
+    E --> F["Evidence-Readiness Gate<br/>(READY / INSUFFICIENT_EVIDENCE / INVALID_INPUT)"]
+    F -->|Ready GNs| G["Indicator Normalisation"]
+    G --> H["MCDA Weighted-Sum Aggregation"]
+    H --> I["Outputs<br/>(CSV, Pickles, Evaluation JSON)"]
+    H --> J["Semantic Export<br/>(TSVO Turtle .ttl / TriG .trig)"]
+    J --> K["SPARQL Queries<br/>(docs/sparql/)"]
+```
+
+## Codebase Structure
+
+| Path | Role |
+| :--- | :--- |
+| `src/tourism_ssdss/data/` | Dataset loading, schema/quality validation, spatial bounds alignment, Parquet snapshotting, and Supabase batch capture. |
+| `src/tourism_ssdss/knowledge/` | Business rule providers (OWL/XML ontology and YAML) and evidence-readiness policy loaders. |
+| `src/tourism_ssdss/features/` | Category-specific indicator derivation, pre/post-derivation readiness gating, and normalisation. |
+| `src/tourism_ssdss/mcda/` | Scenario loading, weight resolution, and weighted-sum MCDA scoring. |
+| `src/tourism_ssdss/export/` | Deterministic RDF serialization for TSVO results (`.ttl`) and snapshot evidence named graphs (`.trig`). |
+| `src/tourism_ssdss/workflow.py` | High-level workflow coordinator connecting all stages. |
+| `config/` & `configs/` | Local environment settings, data schemas, validation/readiness policies, OWL ontologies, and MCDA scenarios. |
+| `scripts/` | CLI entry points for running the end-to-end workflow or individual stages. |
+| `notebooks/` | Interactive Jupyter notebooks for data quality checks, feature derivation, readiness/normalisation, and MCDA analysis. |
+| `docs/` | Architecture notes ([refactoring guide](docs/refactoring.md)), thesis documentation, and SPARQL queries. |
+| `tests/` | Automated unit and integration test suite. |
 
 ## Setup and Installation
 
-Install the project dependencies using pip:
+Install the core dependencies:
 
-```bash
+```powershell
 pip install -r requirements.txt
 ```
 
-**Note on Parquet Snapshots**: `pyarrow` is explicitly required as the sole engine for reading and writing reproducible Parquet snapshots of the GN master datasets. Do not uninstall it or fall back to alternative formats.
-
-The project also implements category-specific feature derivation, eligibility,
-normalisation, and MCDA scoring. See [the refactoring guide](docs/refactoring.md)
-for the reusable workflow coordinator, extension points, compatibility policy,
-and deferred behaviour corrections.
-
-To run the accommodation model with the component rules and export the expanded TSVO graph:
+To enable direct Supabase PostgreSQL batch capture, also install:
 
 ```powershell
-python scripts/run_suitability_workflow.py --dataset-path data/processed/gn_master_dataset/gn_master_dataset.csv --rule-set-version 0.2.0 --scenario-id baseline_equal_weight_v3 --export-path outputs/accommodation_assessments.ttl
+pip install -r requirements-supabase.txt
 ```
 
-Rule set `0.2.0` reads its indicator definitions from OWL/XML and exports the
-market, tourism-location, accessibility and overall assessments for scored GN
-divisions. Use `baseline_equal_weight_v2` to compare rule versions with the
-historical scoring settings. Scenario `baseline_equal_weight_v3` treats the
-sum of road and bus distances as a cost and keeps the five equal weights.
-Omitting the rule version selects `0.1.0` according to
-`configs/rules/ontology_defaults.yaml`.
+> **Note:** `pyarrow` is required as the sole engine for reading and writing reproducible Parquet snapshots.
 
-## Run directly from Supabase
+## Quick Start
 
-Install the optional database driver with `pip install -r requirements-supabase.txt`.
-Apply [the batch contract SQL](configs/data/supabase_batch_contract.sql) once
-to the pipeline database. It adds run IDs to the business and POI tables
-and a current published batch per DS. Existing rows remain unassigned until
-the pipeline publishes a complete batch.
+### 1. Run from a local dataset
 
-Update the pipeline publisher to do the following in one database transaction:
+```powershell
+python scripts/run_suitability_workflow.py `
+  --dataset-path data/processed/gn_master_dataset/gn_master_dataset.csv `
+  --rule-set-version 0.2.0 `
+  --scenario-id baseline_equal_weight_v3 `
+  --export-path outputs/accommodation_assessments.ttl
+```
 
-1. Lock the selected `admin_ds_divisions` row with `SELECT ... FOR UPDATE`
-   before writing, so concurrent publishers for the same DS run in sequence.
-2. Publish the complete GN master, business records, category memberships,
-   POIs, and POI–GN intersections for the selected DS. Stamp the GN master and
-   parent business and POI rows with the run ID. Replace stale rows and links
-   owned by that DS, and validate the expected GN population before publishing.
-3. Call `SELECT public.publish_dss_batch(ds_id, pipeline_run_id)` and commit.
-   Pass the actual DS and run IDs as parameters. A failure rolls back the
-   publication. Keep later edits to these tables within this publication
-   procedure so the marker and rows remain aligned.
+Results are written under `data/processed/mcda_results/<snapshot-id>/<scenario-id>/`.
 
-Use a dedicated read-only database role for the DSS. Give it SELECT access to `dss_published_batches`,
-`gn_division_master`, `sme_businesses`, `sme_business_categories`,
-`ds_poi_attractions`, `poi_gn_intersections`, and `data_licenses`. Configure
-the applicable row-level policies for that role. In particular,
-`dss_published_batches` has row-level security enabled and needs an explicit
-SELECT policy for a reader subject to RLS. The pipeline publisher needs
-the relevant write permissions and policies, plus EXECUTE on
-`public.publish_dss_batch(text, text)` if it is not the function owner.
+### 2. Run from Supabase & replay offline
 
-Copy `config/supabase.example.yaml` to `config/supabase.local.yaml` if that
-file does not already exist. In the local file, set `dsn` to the TLS-enabled
-connection string and enter the path to the pipeline's settings YAML. Relative
-paths are resolved from the configuration file's directory. Git ignores the
-local file. You can leave `dsn` blank and supply `DSS_SUPABASE_DSN` through
-your environment or secret manager. The environment variable takes precedence.
-
-`pipeline_run_id: "latest"` selects the current published batch for `ds_id`.
-Enter a specific run ID to pin the selection. Explicit CLI flags override
-the corresponding saved settings. Use `--supabase-config` to load a different
-configuration file.
+1. Apply [the batch contract SQL](configs/data/supabase_batch_contract.sql) once to the pipeline database and configure a read-only database role with `SELECT` access (including an RLS policy on `dss_published_batches`).
+2. Copy `config/supabase.example.yaml` to `config/supabase.local.yaml` and configure your `dsn` (or set `DSS_SUPABASE_DSN` in your environment; percent-encode special characters like `@` as `%40` in the password) and `pipeline_config`.
+3. Capture and score the latest published batch:
 
 ```powershell
 python scripts/run_suitability_workflow.py --supabase
 ```
 
-The workflow reads the requested batch in a single read-only repeatable-read
-transaction. It saves the GN rows, business and POI evidence fields, memberships,
-and intersection links under `data/snapshots/<snapshot-id>/`. The manifest
-records file hashes and the scoring run writes a separate evaluation manifest
-with the selected configuration. The score uses the saved GN data. Use the
-logged snapshot ID and the same model settings to replay offline:
+4. Replay any saved snapshot offline using its logged snapshot ID:
 
 ```powershell
 python scripts/run_suitability_workflow.py --snapshot-id YOUR_SAVED_SNAPSHOT_ID `
   --rule-set-version 0.2.0 --scenario-id baseline_equal_weight_v3
 ```
 
-Only the current published batch for a DS can be captured from Supabase.
-Use an existing local snapshot to replay a batch that has since been replaced.
+### 3. Export & query RDF with SPARQL
+
+- Add `--export-ttl` (or `--export-path`) to export standalone results as Turtle (`.ttl`), queryable with the examples in `docs/sparql/`.
+- Add `--export-evidence` on a Supabase run or saved Supabase snapshot replay to export a TriG dataset (`tsvo_evidence_*.trig`) containing both assessment results and captured business/POI evidence graphs, queryable with [snapshot-evidence.rq](docs/sparql/snapshot-evidence.rq).
+
+## Running Tests
+
+```powershell
+$env:PYTHONPATH = Join-Path (Get-Location) "src"
+.\.venv\Scripts\python.exe -m pytest -q tests
+```

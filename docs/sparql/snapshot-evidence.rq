@@ -1,0 +1,26 @@
+PREFIX tsvo: <https://www.ruh.ac.lk/ontology/tsvo#>
+PREFIX res:  <https://www.ruh.ac.lk/ontology/tsvo-results#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Recorded accommodation businesses in scored GN divisions.
+SELECT DISTINCT ?snapshotId ?gn ?score ?business ?businessName ?status
+WHERE {
+  GRAPH ?results {
+    ?assessment a res:MCDAAssessment ;
+      res:generatedByMCDARun ?run ;
+      tsvo:forBusinessCategory tsvo:Accommodation ;
+      tsvo:assessesGNDivision ?gn ;
+      res:hasMCDAScore ?score .
+    ?run res:usedDatasetVersion ?dataset .
+    ?dataset tsvo:hasDatasetVersionIdentifier ?snapshotId ;
+      res:hasEvidenceGraph ?evidence .
+  }
+  GRAPH ?evidence {
+    ?business a tsvo:ObservedBusiness ;
+      tsvo:businessLocatedInGNDivision ?gn ;
+      tsvo:hasBusinessCategory tsvo:Accommodation .
+    OPTIONAL { ?business rdfs:label ?businessName }
+    OPTIONAL { ?business res:recordedBusinessStatus ?status }
+  }
+}
+ORDER BY DESC(?score) ?gn ?business

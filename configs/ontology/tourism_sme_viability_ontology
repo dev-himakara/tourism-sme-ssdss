@@ -1314,9 +1314,6 @@
         <ObjectProperty IRI="#generatedByModelRun"/>
     </FunctionalObjectProperty>
     <FunctionalObjectProperty>
-        <ObjectProperty IRI="#hasBusinessCategory"/>
-    </FunctionalObjectProperty>
-    <FunctionalObjectProperty>
         <ObjectProperty IRI="#hasDestinationType"/>
     </FunctionalObjectProperty>
     <FunctionalObjectProperty>
