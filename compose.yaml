@@ -1,0 +1,51 @@
+name: tourism-sme-dss
+
+x-backend: &backend
+  image: tourism-sme-dss-backend:local
+  build:
+    context: ..
+    dockerfile: tourism-sme-ssdss/Dockerfile
+  init: true
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *backend
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DSS_JOBS_DSN: ${DSS_JOBS_DSN:?Set DSS_JOBS_DSN}
+      DSS_ADM3_BOUNDARY: /boundaries/lka_admin3.geojson
+    volumes:
+      - type: bind
+        source: ${DSS_BOUNDARIES_DIR:-../Map-API-data-pipeline/input/admin_boundaries}
+        target: /boundaries
+        read_only: true
+        bind:
+          create_host_path: false
+      - results:/app/dss/data/processed/mcda_results:ro
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "tourism_ssdss.application.worker"]
+    environment:
+      DSS_JOBS_DSN: ${DSS_JOBS_DSN:?Set DSS_JOBS_DSN}
+      DSS_SUPABASE_DSN: ${DSS_SUPABASE_DSN:?Set DSS_SUPABASE_DSN}
+      SUPABASE_DB_URL: ${SUPABASE_DB_URL:?Set SUPABASE_DB_URL}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:?Set GOOGLE_MAPS_API_KEY}
+      DSS_GOOGLE_PLACES_REQUEST_LIMIT: ${DSS_GOOGLE_PLACES_REQUEST_LIMIT:-}
+      DSS_ADM3_BOUNDARY: /boundaries/lka_admin3.geojson
+      DSS_ADM4_BOUNDARY: /boundaries/lka_admin4.geojson
+    volumes:
+      - type: bind
+        source: ${DSS_BOUNDARIES_DIR:-../Map-API-data-pipeline/input/admin_boundaries}
+        target: /boundaries
+        read_only: true
+        bind:
+          create_host_path: false
+      - snapshots:/var/lib/tourism-dss/snapshots
+      - results:/app/dss/data/processed/mcda_results
+
+volumes:
+  snapshots:
+  results:

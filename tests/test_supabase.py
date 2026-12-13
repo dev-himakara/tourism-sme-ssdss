@@ -5,6 +5,7 @@ import re
 import sys
 from types import SimpleNamespace
 from unittest.mock import MagicMock
+from uuid import uuid4
 
 import pandas as pd
 import pytest
@@ -12,12 +13,132 @@ from rdflib import Dataset, Namespace
 from rdflib.namespace import RDF
 
 from scripts import run_suitability_workflow as runner
+from tourism_ssdss.application import worker
 from tourism_ssdss.data.config import load_schema_config
 from tourism_ssdss.data.repository import SnapshotRepository
-from tourism_ssdss.data.supabase import SupabaseBatchError, load_supabase_dataset
+from tourism_ssdss.data.supabase import SupabaseBatchError, get_published_run_id, load_supabase_dataset
+from tourism_ssdss.data.validator import validate_gn_dataset
 from tourism_ssdss.export.tsvo_graph import RES_NS, TSVO_NS, canonical_gn_iri
 from tourism_ssdss.utils.paths import PROJECT_ROOT
-from tourism_ssdss.workflow import SuitabilityWorkflow
+from tourism_ssdss.workflow import AssessmentService, SuitabilityWorkflow
+
+
+@pytest.mark.parametrize("existing_batch", [True, False])
+def test_web_worker_captures_published_run_and_persists_assessment(db, monkeypatch, tmp_path, existing_batch):
+    repository = SnapshotRepository(tmp_path / "snapshots")
+    workflow = SuitabilityWorkflow.create_default(assessment_service=AssessmentService(repository))
+    store = MagicMock()
+    job = {
+        "id": uuid4(),
+        "ds_id": db.ds_id,
+        "business_category": "Accommodation",
+        "rule_set_version": "0.2.0",
+        "scenario_id": "baseline_equal_weight_v3",
+    }
+    batch = db.rows["dss_published_batches"][:]
+    if not existing_batch:
+        db.rows["dss_published_batches"].clear()
+
+    def publish_batch(ds_id, *, progress_path):
+        db.rows["dss_published_batches"].extend(batch)
+        progress_path.parent.mkdir(parents=True)
+        progress_path.write_text('{"stage": "saving_evidence"}', encoding="utf-8")
+        assert worker.PublishedResults(tmp_path / "results").collection_progress(job["id"]) == {"stage": "saving_evidence"}
+        return db.run_id
+
+    publish = MagicMock(side_effect=publish_batch)
+    monkeypatch.setattr(worker, "collect_and_publish", publish)
+    monkeypatch.setattr(worker, "pipeline_root", lambda: PROJECT_ROOT)
+    monkeypatch.setattr(worker, "results_root", lambda: tmp_path / "results")
+
+    worker.process_job(store, db.connection, job, workflow, repository, "test-connection")
+
+    if existing_batch:
+        publish.assert_not_called()
+    else:
+        progress_path = worker.PublishedResults(tmp_path / "results").collection_progress_path(job["id"])
+        publish.assert_called_once_with(db.ds_id, progress_path=progress_path)
+        assert not progress_path.exists()
+    transitions = store.advance.call_args_list
+    assert [call.args[2:] for call in transitions] == [
+        ("collecting", "capturing"), ("capturing", "scoring"), ("scoring", "completed"),
+    ]
+    assert transitions[0].kwargs["pipeline_run_id"] == db.run_id
+    payload = transitions[-1].kwargs["result"]
+    assert payload["snapshot_id"] == transitions[1].kwargs["snapshot_id"]
+    assert payload["pipeline_run_id"] == db.run_id
+    assert [row["gn_id"] for row in payload["divisions"]] == ["GN1", "GN2", "GN3"]
+    assert payload["divisions"][-1]["score"] is None
+    assert payload["divisions"][-1]["reason_codes"]
+    assert "gn_details" not in payload
+    published = worker.PublishedResults(tmp_path / "results")
+    gn1 = published.gn_detail(job["id"], "GN1")
+    gn2 = published.gn_detail(job["id"], "GN2")
+    gn3 = published.gn_detail(job["id"], "GN3")
+    assert published.summary(job["id"]) == payload
+    assert len(gn1["businesses"]) == 1
+    assert gn1["businesses"][0]["categories"] == ["Accommodation", "Food Beverage"]
+    assert gn1["attractions"][0]["primary_for_gn"] and not gn1["attractions"][0]["intersects_gn"]
+    assert gn2["attractions"][0]["intersects_gn"] and not gn2["attractions"][0]["primary_for_gn"]
+    assert gn2["attractions"][0]["primary_gn_id"] == "GN1"
+    assert gn3["explanation"] is None and gn3["indicators"] == []
+    transport = next(indicator for indicator in gn1["indicators"] if indicator["id"] == "accessibility_aggregate")
+    assert {source["type"] for source in transport["sources"]} == {"NearestBusStationDistance", "NearestMainRoadDistance"}
+    assert all(detail["snapshot_id"] == payload["snapshot_id"] for detail in (gn1, gn2, gn3))
+
+
+def test_web_worker_fails_when_the_published_run_is_replaced(db, monkeypatch, tmp_path):
+    repository = SnapshotRepository(tmp_path / "snapshots")
+    workflow = SuitabilityWorkflow.create_default(assessment_service=AssessmentService(repository))
+    store = MagicMock()
+    job = {"id": uuid4(), "ds_id": db.ds_id}
+    def find_run(ds_id, *, dsn):
+        run = get_published_run_id(ds_id, dsn=dsn)
+        db.rows["dss_published_batches"][0]["pipeline_run_id"] = "REPLACED-RUN"
+        return run
+
+    publish = MagicMock()
+    monkeypatch.setattr(worker, "get_published_run_id", find_run)
+    monkeypatch.setattr(worker, "collect_and_publish", publish)
+    monkeypatch.setattr(worker, "pipeline_root", lambda: PROJECT_ROOT)
+
+    worker.process_job(store, db.connection, job, workflow, repository, "test-connection")
+
+    store.advance.assert_called_with(db.connection, job["id"], "capturing", "failed", error_code="capture_failed")
+    publish.assert_not_called()
+    assert not repository.list_snapshots()
+
+
+def test_web_worker_does_not_collect_if_batch_lookup_fails(db, monkeypatch, tmp_path):
+    repository = SnapshotRepository(tmp_path / "snapshots")
+    store = MagicMock()
+    job = {"id": uuid4(), "ds_id": db.ds_id}
+    db.driver.connect.side_effect = db.driver.Error("Database unavailable")
+    publish = MagicMock()
+    monkeypatch.setattr(worker, "collect_and_publish", publish)
+
+    worker.process_job(store, db.connection, job, MagicMock(), repository, "test-connection")
+
+    store.advance.assert_called_once_with(db.connection, job["id"], "collecting", "failed", error_code="capture_failed")
+    publish.assert_not_called()
+
+
+def test_web_worker_reports_collection_budget_failure(db, monkeypatch, tmp_path):
+    db.rows["dss_published_batches"].clear()
+    store = MagicMock()
+    job = {"id": uuid4(), "ds_id": db.ds_id}
+    collect = MagicMock(side_effect=worker.CollectionBudgetExceeded)
+    monkeypatch.setattr(worker, "collect_and_publish", collect)
+    monkeypatch.setattr(worker, "results_root", lambda: tmp_path / "results")
+    repository = SnapshotRepository(tmp_path / "snapshots")
+
+    worker.process_job(store, db.connection, job, MagicMock(), repository, "test-connection")
+
+    progress_path = worker.PublishedResults(tmp_path / "results").collection_progress_path(job["id"])
+    collect.assert_called_once_with(db.ds_id, progress_path=progress_path)
+    store.advance.assert_called_once_with(
+        db.connection, job["id"], "collecting", "failed", error_code="collection_budget_exceeded",
+    )
 
 
 @pytest.fixture
@@ -38,7 +159,8 @@ def db(monkeypatch):
     )
     rows = {
         "dss_published_batches": [{
-            "pipeline_run_id": run_id, "extracted_at": datetime(2025, 10, 1, tzinfo=timezone.utc),
+            "pipeline_run_id": run_id, "published_at": datetime(2025, 9, 30, 10, 47, tzinfo=timezone.utc),
+            "extracted_at": datetime(2025, 10, 1, tzinfo=timezone.utc),
             "gn_rows": 3, "business_rows": 1, "category_rows": 2, "poi_rows": 1, "intersection_rows": 1,
         }],
         "gn_division_master": [
@@ -66,8 +188,7 @@ def db(monkeypatch):
     queries = []
 
     def execute(sql, params=None):
-        if not queries:
-            assert sql == "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
+        if sql == "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY":
             queries.append("transaction")
             return None
         assert params == (ds_id,)
@@ -76,9 +197,9 @@ def db(monkeypatch):
         result = rows[table]
         cursor = MagicMock()
         cursor.__enter__.return_value = cursor
-        cursor.description = [SimpleNamespace(name=name) for name in result[0]]
+        cursor.description = [SimpleNamespace(name=name) for name in result[0]] if result else []
         values = [tuple(row.values()) for row in result]
-        cursor.fetchone.return_value = values[0]
+        cursor.fetchone.return_value = values[0] if values else None
         cursor.fetchall.return_value = values
         return cursor
 
@@ -87,6 +208,25 @@ def db(monkeypatch):
     monkeypatch.setitem(sys.modules, "psycopg", driver)
     monkeypatch.setenv("DSS_SUPABASE_DSN", "test-connection")
     return SimpleNamespace(rows=rows, driver=driver, connection=connection, queries=queries, ds_id=ds_id, run_id=run_id)
+
+
+def test_supabase_normalises_legacy_collection_date_without_changing_valid_dates(db):
+    first, second, third = db.rows["gn_division_master"]
+    legacy_date = datetime(2025, 9, 30, 16, 14, 45, tzinfo=timezone.utc)
+    first.update(source_name="Tourism SME Pipeline", data_collection_date=legacy_date)
+    second.update(source_name="Tourism SME Pipeline")
+    third.update(data_collection_date=legacy_date)
+
+    result = load_supabase_dataset(db.ds_id, db.run_id)
+
+    assert result.df["data_collection_date"].tolist() == [
+        pd.Timestamp("2025-09-30T10:44:45"),
+        pd.Timestamp("2025-09-30T09:53:11"),
+        pd.Timestamp("2025-09-30T16:14:45"),
+    ]
+    assert first["data_collection_date"] == legacy_date
+    _, quality = validate_gn_dataset(result)
+    assert quality.critical_issue_count == 0
 
 
 def test_supabase_cli_captures_and_replays_database_batch(db, monkeypatch, tmp_path):

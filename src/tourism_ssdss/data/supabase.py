@@ -2,7 +2,7 @@
 
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import timezone
+from datetime import timedelta, timezone
 import os
 from pathlib import Path
 
@@ -10,6 +10,10 @@ import pandas as pd
 
 from tourism_ssdss.data.contracts import DatabaseCapture, LoadResult
 from tourism_ssdss.data.loader import prepare_gn_master_dataset
+from tourism_ssdss.utils.logging import get_logger
+
+logger = get_logger(__name__)
+SRI_LANKA_TIME = timezone(timedelta(hours=5, minutes=30))
 
 
 class SupabaseBatchError(RuntimeError):
@@ -85,6 +89,38 @@ def _read_frame(connection, sql: str, ds_id: str) -> pd.DataFrame:
         return pd.DataFrame(cursor.fetchall(), columns=[col.name for col in cursor.description], dtype=object)
 
 
+def _read_published_batch(connection, ds_id: str) -> dict:
+    with connection.execute(
+        """
+        SELECT pipeline_run_id, published_at, statement_timestamp() AS extracted_at,
+               gn_rows, business_rows, category_rows, poi_rows, intersection_rows
+        FROM public.dss_published_batches WHERE ds_id = %s
+        """,
+        (ds_id,),
+    ) as cursor:
+        row = cursor.fetchone()
+        return {} if row is None else dict(zip((col.name for col in cursor.description), row, strict=True))
+
+
+def get_published_run_id(ds_id: str, *, dsn: str) -> str | None:
+    """Return the current published run, or None when the DS has no published batch."""
+    with _connection(dsn) as connection:
+        return _read_published_batch(connection, ds_id).get("pipeline_run_id")
+
+
+def _normalise_legacy_collection_dates(df: pd.DataFrame, published_at) -> None:
+    # Older pipeline runs exported Sri Lanka wall-clock time in a timezone-naive field.
+    # Reinterpret only known pipeline rows that otherwise appear to postdate publication.
+    dates = df["data_collection_date"]
+    published = pd.Timestamp(published_at).tz_convert("UTC").tz_localize(None)
+    candidates = dates.loc[dates.gt(published) & df["source_name"].eq("Tourism SME Pipeline")]
+    corrected = candidates.dt.tz_localize(SRI_LANKA_TIME).dt.tz_convert("UTC").dt.tz_localize(None)
+    corrected = corrected.loc[corrected.le(published)]
+    if not corrected.empty:
+        df.loc[corrected.index, "data_collection_date"] = corrected
+        logger.info("Normalised legacy collection timestamps for %s GN rows.", len(corrected))
+
+
 def load_supabase_dataset(
     ds_id: str,
     pipeline_run_id: str | None,
@@ -100,16 +136,7 @@ def load_supabase_dataset(
         raise SupabaseBatchError("Set the Supabase YAML dsn or DSS_SUPABASE_DSN to a read-only PostgreSQL connection string.")
 
     with _connection(connection_string) as connection:
-        with connection.execute(
-            """
-            SELECT pipeline_run_id, statement_timestamp() AS extracted_at,
-                   gn_rows, business_rows, category_rows, poi_rows, intersection_rows
-            FROM public.dss_published_batches WHERE ds_id = %s
-            """,
-            (ds_id,),
-        ) as cursor:
-            row = cursor.fetchone()
-            batch = {} if row is None else dict(zip((col.name for col in cursor.description), row, strict=True))
+        batch = _read_published_batch(connection, ds_id)
         published_run = batch.get("pipeline_run_id")
         if published_run is None or (pipeline_run_id is not None and published_run != pipeline_run_id):
             requested = f" and run '{pipeline_run_id}'" if pipeline_run_id is not None else ""
@@ -136,6 +163,7 @@ def load_supabase_dataset(
                 raise SupabaseBatchError(f"'{name}' contains rows outside the published pipeline run.")
 
     load_result = prepare_gn_master_dataset(gn_master, GN_MASTER, schema_config_path)
+    _normalise_legacy_collection_dates(load_result.df, batch["published_at"])
     capture = DatabaseCapture(
         GN_MASTER, ds_id, published_run, extracted_at.astimezone(timezone.utc).isoformat(), support,
     )

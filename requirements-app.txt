@@ -1,0 +1,4 @@
+-r requirements-supabase.txt
+fastapi>=0.115,<1
+rdflib>=7.1,<8
+uvicorn>=0.34,<1
